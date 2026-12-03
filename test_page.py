@@ -22,10 +22,10 @@ CHANNEL = "chrome" if "--chrome" in sys.argv else "msedge"
 FAKE_BOARD = r"""
 (() => {
   const enc = new TextEncoder();
-  const PINS = [2, 4, 6];
+  const PINS = [2, 4, 6, 8, 10];
   const B = window.__board = {
-    fw: 1, bootBaud: 115200, wires: [1, 1, 1], order: [4, 2, 6], flash: new Uint8Array(32768).fill(255),
-    flashed: false, buzz: 0, sounds: [], mode: 'off', port: null, line: '', stk: [], bootTimer: null,
+    fw: 1, bootBaud: 115200, wires: [1, 1, 1, 1, 1], order: [4, 2, 8], flash: new Uint8Array(32768).fill(255),
+    flashed: false, buzz: 0, sounds: [], states: [], mode: 'off', port: null, line: '', stk: [], bootTimer: null,
     // ---------- app: JS copy of trigger_controller.ino ----------
     println(s) { if (this.mode === 'app' && this.port) this.port.emit(enc.encode(s + '\n')); },
     resetGame() {
@@ -43,7 +43,12 @@ FAKE_BOARD = r"""
       if (c === 'RESET') this.resetGame();
       else if (c === 'BUZZ') this.buzz++;
       else if (this.fw >= 5 && /^SND:(KEY|TRAP|WRONG|OK|WIN|START)$/.test(c)) this.sounds.push(c.slice(4));
-      else if ((m = /^SET:(\d),(\d),(\d)$/.exec(c))) {
+      else if (this.fw >= 7 && (m = /^STATE:([23]):(\d):([01]):([01]{5})$/.exec(c))) {
+        Object.assign(this, {stages: +m[1], idx: +m[2], waiting: m[3] === '1', running: true, used: true,
+          counted: new Set(PINS.filter((p, i) => m[4][i] === '1'))});
+        this.states.push(c); this.println('STATE_OK'); this.println('WIRES:' + this.wires.join(''));
+      }
+      else if ((m = /^SET:(\d+),(\d+),(\d+)$/.exec(c))) {
         if (this.fw < 2 && this.running) return this.println('ERROR:BUSY');
         this.order = m.slice(1).map(Number); this.resetGame();
       } else if ((m = /^START(?::([23]))?$/.exec(c))) {
@@ -70,7 +75,7 @@ FAKE_BOARD = r"""
       if (!this.waiting && this.idx < this.stages && pin === this.order[this.idx]) { this.waiting = true; this.println(`WIRE_OK:${this.idx + 1}:${pin}`); }
       else this.println('WRONG_WIRE:' + pin);
     },
-    plug(pin) { this.wires[PINS.indexOf(pin)] = 1; if (!this.running) this.println('WIRES:' + this.wires.join('')); },
+    plug(pin) { this.wires[PINS.indexOf(pin)] = 1; this.println('WIRES:' + this.wires.join('')); },
     // ---------- reset: bootloader window, then the app boots ----------
     reboot() {
       clearTimeout(this.bootTimer); this.mode = 'boot'; this.stk = [];
@@ -122,7 +127,15 @@ FAKE_BOARD = r"""
     getInfo() { return {usbVendorId: 0x1a86, usbProductId: 0x7523}; }
   }
   const port = new FakePort();
-  Object.defineProperty(navigator, 'serial', {value: {requestPort: async () => port, getPorts: async () => [port]}});
+  // Like a real browser: getPorts() only returns a port after it was picked once (remembered across reloads).
+  const granted = () => { try { return sessionStorage.getItem('__granted') === '1'; } catch (_) { return false; } };
+  const listeners = [];
+  Object.defineProperty(navigator, 'serial', {value: {
+    requestPort: async () => { try { sessionStorage.setItem('__granted', '1'); } catch (_) {} return port; },
+    getPorts: async () => granted() ? [port] : [],
+    addEventListener: (type, fn) => { if (type === 'connect') listeners.push(fn); },
+  }});
+  B.plugIn = () => listeners.forEach(fn => fn({target: port}));   // the board's USB cable plugged in
 })();
 """
 
@@ -217,7 +230,7 @@ def main():
             connect(page, 1)
             page.click("#start")
             page.wait_for_selector("#whistle:not(.hidden)")
-            page.evaluate("window.__board.pull(6)")        # out of order; a pop-up is open at the whistle
+            page.evaluate("window.__board.pull(6)")        # a fake wire for manual 1; a pop-up is open at the whistle
             page.wait_for_selector("#modal.open")
             page.click("#mWhistle")
             page.click(".mbtn[data-m='2']")
@@ -236,7 +249,7 @@ def main():
 
         print("Early wire on the board: promotion waits behind its trap (firmware with sound effects)")
         page = new_page(browser, fw=5)
-        connect(page, 1)                                   # D4, D2, D6 · MANGO PIXEL GECKO
+        connect(page, 1)                                   # D4, D2, D8 (fakes D6, D10) · MANGO PIXEL GECKO
         page.click("#start")
         page.wait_for_selector("#whistle:not(.hidden)")
         page.evaluate("window.__board.pull(4)")
@@ -250,13 +263,17 @@ def main():
         check(page.get_attribute("#node2", "data-state") == "cut-wait", "D2 looks like any cut line")
         key(page, "PIXEL")
         page.wait_for_selector("#modal.trapped")
+        check("out of order" in text(page, "#mFeed") and "its word is asked again" in text(page, "#mNext"),
+              "early D2: pop-up says 'out of order' and what to do next")
         wait_modal_closed_or_next(page)
         check(text(page, "#tWires") == "1", "early D2 charged once as a trap")
+        check(text(page, "#mLine").startswith("D2 was pulled early") and "step 2" in text(page, "#mNext"),
+              "D2's own pop-up says it was pulled early and is now step 2")
         check(page.get_attribute("#node2", "data-state") == "cut-wait", "D2 now asks for the stage 2 key")
         key(page, "PIXEL")
         page.wait_for_selector("#modal.granted")
         wait_modal_closed_or_next(page)
-        page.evaluate("window.__board.pull(6)")
+        page.evaluate("window.__board.pull(8)")
         key(page, "GECKO")
         page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
         check(text(page, "#rW") == "1" and text(page, "#rK") == "0", "finished: 1 wrong line, 0 wrong keys")
@@ -266,11 +283,71 @@ def main():
         check(not page.errors, "no script errors")
         page.context.close()
 
+        print("Auto-link: no Connect click after the first time")
+        page = new_page(browser, fw=7)
+        connect(page, 1)
+        page.reload()
+        page.wait_for_function("document.getElementById('pickHint').textContent.includes('Board loaded with manual 1')", timeout=8000)
+        check("Board linked" in text(page, "#linkText"), "after a reload the board links by itself and gets manual 1 again")
+        check(not page.errors, "no script errors")
+
+        print("Coordinator undo (double-click), board follows")
+        page.click("#start")
+        page.wait_for_selector("#whistle:not(.hidden)")
+        page.evaluate("window.__board.pull(6)")            # a stray pull (fake wire) opens a pop-up
+        page.wait_for_selector("#modal.open")
+        page.dblclick("#mUndo")
+        page.wait_for_selector("#modal:not(.open)")
+        check(text(page, "#nstat6") == "Push back in" and text(page, "#tWires") == "0", "undoing the pull closes the pop-up, no penalty, D6 asks to go back in")
+        check(page.evaluate("window.__board.states.at(-1)") == "STATE:3:0:0:00000", "board told: nothing used, step 1")
+        page.evaluate("window.__board.plug(6)")
+        page.wait_for_function("document.getElementById('nstat6').textContent.startsWith('Live')")
+        page.evaluate("window.__board.pull(4)")
+        key(page, "MANGO")
+        page.wait_for_selector("#modal.granted")
+        wait_modal_closed_or_next(page)
+        page.dblclick("#undo")                             # take back the accepted word
+        page.wait_for_selector("#modal.open")
+        check(text(page, "#stageCount") == "0 of 3 cleared" and text(page, "#mLine") == "Line D4 cut",
+              "undoing an accepted word reopens D4's pop-up at step 1")
+        check(page.evaluate("window.__board.states.at(-1)") == "STATE:3:0:1:01000", "board told: D4 used, waiting for step 1's word")
+        key(page, "MANGO")
+        page.wait_for_selector("#modal.granted")
+        wait_modal_closed_or_next(page)
+        page.evaluate("window.__board.pull(2)")
+        key(page, "WRONG")
+        page.wait_for_function("document.getElementById('tKeys').textContent === '1'")
+        page.dblclick("#mUndo")
+        page.wait_for_function("document.getElementById('tKeys').textContent === '0'")
+        check(text(page, "#tPenalty") == "+00:00", "undoing a wrong word removes its 30 s")
+        key(page, "PIXEL")
+        page.wait_for_selector("#modal.granted")
+        wait_modal_closed_or_next(page)
+        page.evaluate("window.__board.pull(8)")
+        key(page, "GECKO")
+        page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
+        page.dblclick("#undo")                             # even the finish can be taken back
+        page.wait_for_selector("#modal.open")
+        check(text(page, "#stageCount") == "2 of 3 cleared" and not page.is_visible("#report"), "undoing the finish reopens step 3")
+        key(page, "GECKO")
+        page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
+        check(text(page, "#rW") == "0" and text(page, "#rK") == "0", "finished again with no penalties")
+        check(not page.errors, "no script errors")
+        page.context.close()
+
         print("Same early wire in the demo (used to get stuck)")
         page = new_page(browser)
         page.click(".mbtn[data-m='1']")
         page.click("#demo")
         page.click("#start")
+        page.click("#node6")                              # a fake wire first
+        key(page, "MANGO")
+        page.wait_for_selector("#modal.trapped")
+        check("Fake wire D6" in text(page, "#mFeed") and "still on step 1" in text(page, "#mNext"), "fake wire: pop-up says 'fake' and 'still on step 1'")
+        page.wait_for_selector("#modal:not(.open)", timeout=5000)
+        check("D6 is a fake" in text(page, "#directive") and "step 1" in text(page, "#subdirective"),
+              "after the pop-up closes, the screen keeps saying what went wrong and what to do")
+        check(text(page, "#nstat6") == "Fake wire · +30 s", "D6's light is marked as a fake wire")
         page.click("#node4")
         page.wait_for_selector("#modal.open")
         page.evaluate("document.getElementById('node2').click()")   # under the pop-up, like a second real pull
@@ -283,7 +360,7 @@ def main():
         key(page, "PIXEL")                                # promoted stage 2
         page.wait_for_selector("#modal.granted")
         wait_modal_closed_or_next(page)
-        page.click("#node6")
+        page.click("#node8")
         key(page, "GECKO")
         page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
         check(True, "demo round finishes")
@@ -295,7 +372,7 @@ def main():
     if failures:
         print(f"FAIL: {len(failures)} check(s) failed")
         sys.exit(1)
-    print("PASS: page from disk, firmware upload (both bootloaders), whistle and reset recovery, early-wire promotion, demo")
+    print("PASS: page from disk, firmware upload, whistle/reset recovery, early-wire promotion, wrong-wire messages, auto-link, undo, sounds, demo")
 
 
 if __name__ == "__main__":

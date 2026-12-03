@@ -106,7 +106,7 @@ button,input{font:inherit;color:inherit}
 .core.locked{border-color:var(--green)}
 .core.locked .access b{color:var(--ink)}
 
-.nodes{position:relative;flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-height:290px}
+.nodes{position:relative;flex:1;display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));min-height:290px}
 .node{appearance:none;background:transparent;border:0;padding:0 0 4px;margin:0;display:flex;flex-direction:column;align-items:center;color:var(--ink);cursor:default;position:relative;min-width:0}
 .node:disabled{opacity:1}
 .node.clickable{cursor:pointer}
@@ -283,6 +283,8 @@ button,input{font:inherit;color:inherit}
 #keyInput{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;font-size:16px;cursor:text;caret-color:transparent}
 .mhint{margin:14px 0 0;font:500 .8rem/1.4 var(--mono);color:var(--ink-2);letter-spacing:.03em}
 .mhint kbd{font:700 .74rem/1 var(--mono);border:1px solid var(--rule-strong);padding:3px 6px;color:var(--ink)}
+.mnext{margin:6px 0 0;font:700 .95rem/1.4 var(--mono);color:var(--ink)}
+.mnext:empty{display:none}
 .mfeed{margin:10px 0 0;min-height:1.5em;font:800 1.35rem/1.1 var(--display);text-transform:uppercase;color:var(--ink)}
 .mfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
 .mfoot .btn.primary{padding:14px 22px;font-size:.9rem}
@@ -385,7 +387,7 @@ button,input{font:inherit;color:inherit}
 
   <section class="map" aria-labelledby="coreTitle">
     <div class="core" id="core">
-      <h2 id="coreTitle">Intruder core<small id="coreSub">3 live lines feeding the attack</small></h2>
+      <h2 id="coreTitle">Intruder core<small id="coreSub">live lines feeding the attack</small></h2>
       <div class="access"><div class="shields"><i class="seg" id="seg0"></i><i class="seg" id="seg1"></i><i class="seg" id="seg2"></i></div><b id="accessPct">100%</b></div>
     </div>
     <div class="nodes" id="nodes"></div>
@@ -413,6 +415,7 @@ button,input{font:inherit;color:inherit}
     <div class="clockops">
       <button class="btn primary" id="start" type="button" disabled>Start clock</button>
       <button class="btn whistle hidden" id="whistle" type="button">Stop at whistle</button>
+      <button class="btn ghost hidden" id="undo" type="button" title="Coordinator: double-click to undo the last step">Undo · double-click</button>
       <label class="short"><input type="checkbox" id="shortGame"> Short game · 2 stages</label>
     </div>
     <p class="startwhy" id="startWhy" aria-live="polite"></p>
@@ -446,9 +449,11 @@ button,input{font:inherit;color:inherit}
     </div>
     <p class="mhint" id="mHint">Type the 5-letter word from your manual for this step. <kbd>Backspace</kbd> fixes a letter. Nothing counts until you press <kbd>Enter</kbd>.</p>
     <p class="mfeed" id="mFeed" aria-live="assertive"></p>
+    <p class="mnext" id="mNext" aria-live="assertive"></p>
     <div class="mfoot">
       <button class="btn primary" id="transmit" type="submit">Transmit · Enter</button>
       <button class="btn ghost" id="mWhistle" type="button">Coordinator: stop at whistle</button>
+      <button class="btn ghost" id="mUndo" type="button" title="Coordinator: double-click to undo the last step">Coordinator: undo · double-click</button>
     </div>
   </form>
 </div>
@@ -494,6 +499,9 @@ const S = {
   order: [], stages: 3, accepted: 0, waiting: false, resolving: false,
   queue: [],             // pulled lines waiting for a key: {pin, kind: ok|trap, stage}
   killStage: {},         // pin -> stage index, for its colour
+  badKind: {},           // pin -> fake | early, for a wrong pull shown after Enter
+  wrongNote: null,       // {title, next}: what the last wrong pull was and what to do now
+  resolveTimer: null, fxTimers: [], afterResume: false,
   cut: {},               // pin -> pending | ok | bad | out
   plugged: {},           // pin -> true/false, from the board's WIRES line
   clearTimes: [null, null, null],
@@ -553,7 +561,7 @@ function say(main, sub = '', live = false) {
 
 /* ---------- build ---------- */
 function buildNodes() {
-  const box = $('nodes'); box.replaceChildren();
+  const box = $('nodes'); box.replaceChildren(); box.style.setProperty('--n', WIRE_PINS.length);
   for (const pin of WIRE_PINS) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'node'; b.id = 'node' + pin; b.dataset.pin = pin;
@@ -596,7 +604,7 @@ function nodeState(pin) {
   return 'armed';
 }
 const NODE_TEXT = {dead: 'Dead line', live: 'Live · data in', armed: 'Armed', offline: 'No link', unplugged: 'Not plugged in',
-  'cut-wait': 'Cut · key needed', 'cut-ok': 'Killed', 'cut-bad': 'Out of order · +30 s', 'cut-out': 'Out · unseen'};
+  'cut-wait': 'Cut · key needed', 'cut-ok': 'Killed', 'cut-bad': 'Wrong · +30 s', 'cut-out': 'Out · unseen'};
 
 function paintNodes() {
   const demoLive = S.link === 'demo' && S.mode === 'running';
@@ -605,7 +613,9 @@ function paintNodes() {
     el.dataset.state = st;
     const k = S.killStage[pin];
     if (k !== undefined) el.style.setProperty('--c', STAGE_COLORS[k]); else el.style.removeProperty('--c');
-    $('nstat' + pin).textContent = st === 'cut-ok' ? `Killed · stage ${k + 1}` : NODE_TEXT[st];
+    $('nstat' + pin).textContent = st === 'unplugged' && ['running', 'paused'].includes(S.mode) ? 'Push back in'
+      : st === 'cut-ok' ? `Killed · stage ${k + 1}`
+      : st === 'cut-bad' ? (S.badKind[pin] === 'fake' ? 'Fake wire · +30 s' : 'Early · +30 s') : NODE_TEXT[st];
     const can = demoLive && !S.cut[pin];
     el.disabled = !can; el.classList.toggle('clickable', can);
     el.setAttribute('aria-label', `Line D${pin}: ${$('nstat' + pin).textContent}${can ? ', click to pull' : ''}`);
@@ -639,6 +649,7 @@ function paintKeys() {
     const t = S.clearTimes[i];
     $('at' + i).innerHTML = t === null ? (st === 'void' ? 'short game' : 'cleared --:--') : 'cleared <b>' + fmt(t) + '</b>';
     const bar = $('bar' + i);
+    if (st !== 'cleared' && bar.classList.contains('lift')) { bar.classList.remove('lift', 'open'); $('word' + i).textContent = ''; }
     if (st === 'cleared' && !bar.classList.contains('lift')) {
       $('word' + i).textContent = keys()[i];
       bar.classList.add('lift');
@@ -679,6 +690,8 @@ function paintControls() {
     : '';
   $('start').classList.toggle('hidden', !['idle', 'ready', 'starting'].includes(m));
   $('whistle').classList.toggle('hidden', !(m === 'running' || m === 'paused'));
+  $('undo').classList.toggle('hidden', !canUndo());
+  $('mUndo').classList.toggle('hidden', !canUndo());
   $('shortGame').disabled = !idleish;
   $('reset').disabled = S.link === 'none' && m === 'idle';
   $('demo').disabled = S.link === 'board' || !idleish || S.flashing;
@@ -702,13 +715,15 @@ function paintModal() {
   md.classList.toggle('open', show);
   md.setAttribute('aria-hidden', String(!show));
   if (show && item && !S.resolving) {
-    $('mLine').textContent = `Line D${item.pin} cut`;
+    $('mLine').textContent = item.promoted ? `D${item.pin} was pulled early · now step ${item.stage}` : `Line D${item.pin} cut`;
     $('mStage').textContent = `Stage ${S.accepted + 1} of ${S.stages}` + (S.queue.length > 1 ? ` · ${S.queue.length - 1} more cut` : '');
   }
   $('transmit').disabled = !!S.pendingAck || S.resolving;
   $('keyInput').disabled = !show || S.resolving;
   if (show && !S.resolving && item !== shownItem) {
-    $('keyInput').value = ''; typedLen = 0; $('mFeed').textContent = ''; paintCells();
+    $('keyInput').value = ''; typedLen = 0; $('mFeed').textContent = '';
+    $('mNext').textContent = item.promoted ? `D${item.pin} is already out. Type the word for step ${item.stage} of your manual.` : '';
+    paintCells();
     setTimeout(() => $('keyInput').focus(), 60);
   }
   shownItem = show ? item || shownItem : null;
@@ -760,8 +775,9 @@ function stampMoment(text, sub, called) {
 
 /* ---------- round logic ---------- */
 function resetRound() {
-  clearTimeout(S.ackTimer);
-  Object.assign(S, {accepted: 0, waiting: false, resolving: false, queue: [], killStage: {}, cut: {}, clearTimes: [null, null, null],
+  clearTimeout(S.ackTimer); clearTimeout(S.resolveTimer); S.fxTimers.forEach(clearTimeout); S.fxTimers = [];
+  undoStack.length = 0;
+  Object.assign(S, {accepted: 0, waiting: false, resolving: false, queue: [], killStage: {}, badKind: {}, wrongNote: null, cut: {}, clearTimes: [null, null, null],
     wireErr: 0, keyErr: 0, penalty: 0, elapsedMs: 0, startedAt: 0, pendingAck: 0, ackTimer: null});
   $('tWires').textContent = '0'; $('tKeys').textContent = '0';
   $('stamp').className = 'stamp'; $('keyInput').value = ''; typedLen = 0;
@@ -776,8 +792,11 @@ function startClock() {
 }
 
 function liveDirective() {
-  if (S.queue.length) say('Enter the key', 'A line was cut. Type the word from the manual in the pop-up, then press Enter.', true);
-  else say(`Stage ${S.accepted + 1} of ${S.stages} · find the line`, 'Pull the next wire in the manual. Every pull asks for a key; a wire out of order or a wrong key adds 30 seconds.', true);
+  const item = S.queue[0];
+  if (item && item.promoted) say(`Step ${item.stage}: type its word`, `D${item.pin} was pulled early, so it is already out. Type the word for step ${item.stage} of your manual.`, true);
+  else if (item) say('Enter the key', 'A line was cut. Type the word from the manual in the pop-up, then press Enter.', true);
+  else if (S.wrongNote) say(S.wrongNote.title, S.wrongNote.next);          // white: the last pull was wrong
+  else say(`Step ${S.accepted + 1} of ${S.stages} · find the line`, 'Pull the next wire in your manual. Every pull asks for a word; a fake wire, a wire out of order or a wrong word adds 30 seconds.', true);
 }
 
 function addPenalty(kind, why) {
@@ -801,12 +820,14 @@ function lineCut(pin, kind, stage) {
     // so no cut moment, and its key pop-up waits behind its own trap pop-up: nothing shows early.
     log(`Line D${pin} now asks for the stage ${stage} key`);
     const trap = S.queue.find(q => q.pin === pin && q.kind === 'trap' && !q.then);
-    if (trap) trap.then = {pin, kind, stage};
-    else { S.cut[pin] = 'pending'; S.queue.push({pin, kind, stage}); }
+    if (trap) trap.then = {pin, kind, stage, promoted: true};
+    else { S.cut[pin] = 'pending'; S.queue.push({pin, kind, stage, promoted: true}); }
     liveDirective(); render();
     return;
   }
+  snap(`D${pin} pulled`);
   S.cut[pin] = 'pending';
+  S.wrongNote = null;                          // a new pull: the last wrong-pull note is done
   S.queue.push({pin, kind, stage});
   log(`Line D${pin} cut at ${fmt(clock())}`);
   nodeFx(pin, 'sever'); sfx.cut();
@@ -823,12 +844,13 @@ function wrongWire(pin) {
 }
 
 // Show the result inside the pop-up, then move to the next cut line (or close).
-function resolveItem(cls, msg, after) {
+function resolveItem(cls, msg, after, next = '') {
   S.resolving = true;
   const md = $('modal'); md.classList.remove('wrong', 'granted', 'trapped'); void md.offsetWidth; md.classList.add(cls);
-  $('mFeed').textContent = msg;
+  $('mFeed').textContent = msg; $('mNext').textContent = next;
   render();
-  setTimeout(() => {
+  clearTimeout(S.resolveTimer);
+  S.resolveTimer = setTimeout(() => {
     S.resolving = false; md.classList.remove(cls);
     const done = S.queue.shift();
     if (done && done.then && S.mode === 'running') { S.cut[done.pin] = 'pending'; S.queue.push(done.then); }
@@ -836,15 +858,16 @@ function resolveItem(cls, msg, after) {
     if (after) after();
     if (S.mode === 'running') liveDirective();
     render();
-  }, cls === 'granted' ? 1000 : 1150);
+  }, cls === 'granted' ? 1000 : 2600);     // a wrong pull stays up long enough to read what to do
 }
 
 function acceptStage(stage) {
   if (S.mode !== 'running' || !S.waiting || stage !== S.accepted + 1) return;
+  snap(`step ${stage} word accepted`);
   clearTimeout(S.ackTimer); S.pendingAck = 0;
   const item = S.queue[0];
   const pin = item && item.kind === 'ok' ? item.pin : S.order[stage - 1];
-  S.accepted = stage; S.waiting = false; S.clearTimes[stage - 1] = clock();
+  S.accepted = stage; S.waiting = false; S.clearTimes[stage - 1] = clock(); S.wrongNote = null;
   S.cut[pin] = 'ok'; S.killStage[pin] = stage - 1;
   $('modal').style.setProperty('--c', STAGE_COLORS[stage - 1]);
   log(`Stage ${stage} key accepted · line D${pin} killed`);
@@ -861,14 +884,15 @@ function finishRound() {
   render();
   const fb = $('finalBar');
   $('finalWord').textContent = team.final;
-  setTimeout(() => { fb.classList.add('lift'); sfx.final(); setTimeout(() => fb.classList.add('open'), 1000); }, 1300);
-  setTimeout(() => stampMoment('Breach<br>contained', 'final ' + fmt(clock())), 2100);
+  S.fxTimers.push(setTimeout(() => { fb.classList.add('lift'); sfx.final(); S.fxTimers.push(setTimeout(() => fb.classList.add('open'), 1000)); }, 1300));
+  S.fxTimers.push(setTimeout(() => stampMoment('Breach<br>contained', 'final ' + fmt(clock())), 2100));
   say('Round complete', 'Judges: photograph this screen and copy the boxed line onto the scoresheet.');
   log(`BREACH CONTAINED · manual ${team.manual} · final time ${fmt(clock())} · code ${team.final}`);
 }
 
 function hardStop() {
   if (S.mode !== 'running' && S.mode !== 'paused') return;
+  snap('whistle stop');
   freeze(); S.mode = 'stopped'; S.waiting = false; S.resolving = false; S.queue = [];
   clearTimeout(S.ackTimer); S.pendingAck = 0;
   $('modal').classList.remove('granted', 'wrong', 'trapped');
@@ -878,6 +902,53 @@ function hardStop() {
   stampMoment('Time<br>called', fmt(clock()) + ' · ' + S.accepted + '/' + S.stages + ' cleared', true);
   say(`${S.accepted} of ${S.stages} stages cleared`, 'Time called. Photograph this screen and copy the boxed line onto the scoresheet.');
   log(`Whistle · ${fmt(clock())} · ${S.accepted}/${S.stages} stages`);
+}
+
+/* ---------- coordinator undo: a double-click rolls the round back one step ----------
+   Every step (a pull, a penalty, an accepted word, the whistle) saves the round first.
+   Undo restores it on screen and puts the board in the same state (STATE, firmware v7+).
+   A wire whose pull is undone counts again once it is pushed back in. The clock keeps running. */
+const undoStack = [];
+const UNDO_KEYS = ['mode', 'accepted', 'waiting', 'queue', 'killStage', 'badKind', 'wrongNote', 'cut', 'clearTimes', 'wireErr', 'keyErr', 'penalty'];
+function snap(label) {
+  if (S.mode !== 'running') return;
+  const d = {};
+  for (const k of UNDO_KEYS) d[k] = JSON.parse(JSON.stringify(S[k]));
+  undoStack.push({label, d});
+  if (undoStack.length > 50) undoStack.shift();
+}
+const canUndo = () => undoStack.length > 0 && ['running', 'stopped', 'finished'].includes(S.mode);
+function undoLast() {
+  if (!canUndo()) return;
+  const u = undoStack.pop(), was = S.mode, before = {...S.cut};
+  clearTimeout(S.resolveTimer); S.fxTimers.forEach(clearTimeout); S.fxTimers = [];
+  clearTimeout(S.ackTimer); S.pendingAck = 0; S.resolving = false;
+  $('modal').classList.remove('granted', 'wrong', 'trapped');
+  for (const k of UNDO_KEYS) S[k] = u.d[k];
+  if (was !== 'running') {                       // undoing the finish or the whistle: the clock runs again
+    S.startedAt = Date.now();
+    $('stamp').className = 'stamp';
+    $('finalBar').classList.remove('lift', 'open'); $('finalWord').textContent = '';
+  }
+  $('tWires').textContent = S.wireErr; $('tKeys').textContent = S.keyErr;
+  const freed = WIRE_PINS.filter(p => before[p] && !S.cut[p]);
+  if (S.link === 'board') {
+    const mask = WIRE_PINS.map(p => S.cut[p] ? '1' : '0').join('');
+    if (S.fw >= 7) send(`STATE:${S.stages}:${S.accepted}:${S.waiting ? 1 : 0}:${mask}`).catch(() => {});
+    else log('Undo is on screen only: update the board firmware (v7+) so the board follows it.');
+  }
+  shownItem = null; $('keyInput').value = ''; typedLen = 0; $('mFeed').textContent = ''; $('mNext').textContent = '';
+  log(`Coordinator undo · ${u.label}`);
+  if (!S.queue.length) S.wrongNote = {title: `Undone: ${u.label}`,
+    next: freed.length ? `Push ${freed.map(p => 'D' + p).join(', ')} back in; it counts again when pulled. The clock kept running.` : 'The round is one step back. The clock kept running.'};
+  liveDirective(); render();
+}
+let undoHintTimer = null;
+function undoHint(btn) {                          // single click: say what a double-click would undo
+  const u = undoStack[undoStack.length - 1]; if (!u) return;
+  btn.textContent = `Double-click: undo ${u.label}`;
+  clearTimeout(undoHintTimer);
+  undoHintTimer = setTimeout(() => { $('undo').textContent = 'Undo · double-click'; $('mUndo').textContent = 'Coordinator: undo · double-click'; }, 3000);
 }
 
 function pauseForLinkLoss(reason) {
@@ -898,14 +969,22 @@ function submitKey(e) {
     $('keyInput').focus(); return;
   }
   if (item.kind === 'trap') {
-    S.cut[item.pin] = 'bad';
-    nodeFx(item.pin, 'trap');
-    addPenalty('wire', `Line D${item.pin} was out of order`);
-    resolveItem('trapped', `D${item.pin} out of order · +30 s`);
+    // Wrong pull, revealed now. Say which kind and exactly what to do next.
+    const pin = item.pin, fake = !team.order.includes(pin), step = S.accepted + 1;
+    snap(`wrong wire D${pin} (+30 s)`);
+    S.cut[pin] = 'bad'; S.badKind[pin] = fake ? 'fake' : 'early';
+    nodeFx(pin, 'trap');
+    const next = fake
+      ? `Leave D${pin} out. You are still on step ${step}: pull the wire your manual lists for step ${step}.`
+      : `Leave D${pin} out: its word is asked again when its step comes. Now pull the wire for step ${step}.`;
+    S.wrongNote = {title: `Wrong wire · D${pin} is ${fake ? 'a fake' : 'out of order'} · +30 s`, next};
+    addPenalty('wire', fake ? `D${pin} is a fake wire` : `D${pin} was pulled out of order`);
+    resolveItem('trapped', fake ? `Fake wire D${pin} · +30 s` : `D${pin} out of order · +30 s`, null, next);
     return;
   }
   const stage = item.stage;
   if (value !== keys()[stage - 1]) {
+    snap(`wrong word for step ${stage} (+30 s)`);
     addPenalty('key', `Wrong key for stage ${stage}`);
     md.classList.remove('wrong'); void md.offsetWidth; md.classList.add('wrong');
     setTimeout(() => md.classList.remove('wrong'), 600);
@@ -978,12 +1057,13 @@ function handleLine(line) {
       }
       WIRE_PINS.forEach((pin, i) => {
         S.plugged[pin] = b[i] === '1';
-        if (b[i] === '0' && ['running', 'paused'].includes(S.mode) && !S.cut[pin]) S.cut[pin] = 'out';
+        if (b[i] === '0' && (S.mode === 'paused' || S.afterResume) && !S.cut[pin]) S.cut[pin] = 'out';
       });
+      S.afterResume = false;
       if (S.mode === 'ready' && team) {
         const out = unplugged();
         if (out.length) say(`Plug in line${out.length > 1 ? 's' : ''} ${out.map(n => 'D' + n).join(', ')}`, 'Every wire must be in before the clock can start.');
-        else say(`Board armed · manual ${team.manual}`, 'All three lines are live. Start the clock on the host signal.');
+        else say(`Board armed · manual ${team.manual}`, `All ${WIRE_PINS.length} lines are live. Start the clock on the host signal.`);
       }
       render();
       break;
@@ -995,7 +1075,7 @@ function handleLine(line) {
         const out = unplugged();
         if (!team) say('Pick the team manual', 'Click the number printed on this team’s manual. The page sends its wire order to the board.');
         else if (out.length) say(`Plug in line${out.length > 1 ? 's' : ''} ${out.map(n => 'D' + n).join(', ')}`, 'Every wire must be in before the clock can start.');
-        else say(`Board armed · manual ${team.manual}`, 'All three lines are live. Start the clock on the host signal.');
+        else say(`Board armed · manual ${team.manual}`, `All ${WIRE_PINS.length} lines are live. Start the clock on the host signal.`);
         render();
       }
       break;
@@ -1006,14 +1086,15 @@ function handleLine(line) {
     case 'CODE_ACCEPTED': acceptStage(Number(p[1])); break;
     case 'RESUMED':
       if (S.mode === 'paused') {
-        S.mode = 'running'; S.startedAt = Date.now();
+        S.mode = 'running'; S.startedAt = Date.now(); S.afterResume = true;   // the WIRES line that follows marks unseen pulls
         log(`Round resumed at ${fmt(clock())}`); liveDirective(); render();
       }
       break;
     case 'ERROR':
       if (p[1] === 'WIRE_OPEN' && !WIRE_PINS.includes(+p[2])) { S.mode = 'ready'; say('Board firmware doesn’t match this board', `It expects a wire on D${p[2]}. Press Update firmware.`); render(); }
       else if (p[1] === 'WIRE_OPEN') { S.mode = 'ready'; S.plugged[+p[2]] = false; say(`Line D${p[2]} is out`, 'Push every wire back in before starting.'); render(); }
-      else if (p[1] === 'BUSY') send('RESET').catch(() => {});   // older firmware: end its round, ORDER then resends SET
+      else if (p[1] === 'BUSY') send('RESET').catch(() => {});
+      else if (p[1] === 'BAD_STATE') log('Board refused the undo state');   // older firmware: end its round, ORDER then resends SET
       else if (p[1] === 'BAD_RESUME') say('Could not resume', 'Press Stop at whistle to keep this time, or Reset to start over.');
       else if (p[1] !== 'ACK_NOT_EXPECTED') $('subdirective').textContent = 'Board says: ' + p.slice(1).join(' ').replaceAll('_', ' ').toLowerCase();
       break;
@@ -1067,7 +1148,7 @@ function pickManual(m) {
   log(`Manual ${m} selected · ${team.order.map(n => 'D' + n).join(' → ')}`);
   if (S.link === 'board') { S.order = []; S.mode = 'idle'; say(`Loading manual ${m}`, 'Sending the wire order to the board…'); render(); sendTeam(); }
   else if (S.link === 'demo') { S.mode = 'ready'; say(`Demo armed · manual ${m}`, 'Start the clock, then click the lines on the map to pull them.'); render(); }
-  else { S.mode = 'idle'; say(`Manual ${m} selected`, 'Now press Connect board, or Demo to try it without a board.'); render(); }
+  else { S.mode = 'idle'; say(`Manual ${m} selected`, 'Now press Connect board, or Demo to try it without a board.'); render(); autoLink('manual picked'); }
 }
 
 const NO_SERIAL = ['No board link in this browser', 'Open index.html in Microsoft Edge (right-click › Open with › Microsoft Edge). Chrome works on most PCs; Brave, Firefox and Safari can’t reach the board.'];
@@ -1099,6 +1180,26 @@ $('connect').addEventListener('click', async () => {
   }
 });
 
+// Link without clicking: a board this browser was allowed to use before is linked as soon as
+// the page opens, the board is plugged in, or a manual is picked (also after a USB drop).
+// Only the very first time on a PC does Connect board have to be clicked, to pick the port.
+let autoBusy = false;
+async function autoLink(reason) {
+  if (!('serial' in navigator) || autoBusy || S.link !== 'none' || S.flashing) return;
+  if (!['idle', 'ready', 'paused'].includes(S.mode)) return;     // never wipe a result on screen
+  autoBusy = true;
+  try {
+    const ports = await navigator.serial.getPorts();
+    for (const p of ports) {
+      if (S.link !== 'none') break;
+      try { await linkPort(p); log(`Board linked automatically (${reason})`); break; }
+      catch (e) { try { await p.close(); } catch (_) {} port = null; log(`Auto-link skipped a port: ${e.message}`); }
+    }
+  } catch (_) {}
+  finally { autoBusy = false; render(); }
+}
+if ('serial' in navigator) navigator.serial.addEventListener('connect', () => setTimeout(() => autoLink('board plugged in'), 300));
+
 $('demo').addEventListener('click', () => {
   if (S.link === 'board') return;
   S.link = 'demo'; S.order = team ? team.order.slice() : []; resetRound(); S.mode = 'ready';
@@ -1117,6 +1218,10 @@ $('start').addEventListener('click', async () => {
 });
 
 $('whistle').addEventListener('click', hardStop);
+for (const id of ['undo', 'mUndo']) {
+  $(id).addEventListener('click', e => undoHint(e.currentTarget));
+  $(id).addEventListener('dblclick', e => { e.preventDefault(); undoLast(); });
+}
 $('mWhistle').addEventListener('click', () => { if (confirm('Stop this round at the whistle?')) hardStop(); });
 $('mform').addEventListener('submit', submitKey);
 let typedLen = 0;
@@ -1413,6 +1518,7 @@ team = TEAMS.find(t => t.manual === +localStorage.getItem('cb-manual')) || null;
 if (team) { S.order = team.order.slice(); say(`Manual ${team.manual} selected`, 'Press Connect board, or Demo to try it without a board.'); }
 buildNodes(); buildKeys(); render();
 setInterval(paintTimer, 200);
+autoLink('page opened');
 </script>
 </body>
 </html>

@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -36,6 +37,18 @@ def find_browser():
     sys.exit("Edge or Chrome not found. Open manuals.html in a browser and print it instead.")
 
 
+def wait_for_file(path, timeout=30):
+    """True once the PDF exists and its size has stopped changing."""
+    end, last = time.time() + timeout, -1
+    while time.time() < end:
+        size = path.stat().st_size if path.is_file() else -1
+        if size > 0 and size == last:
+            return True
+        last = size
+        time.sleep(0.5)
+    return False
+
+
 def manual_numbers():
     src = (HERE / "teams.js").read_text(encoding="utf-8")
     return [int(n) for n in re.findall(r"manual:\s*(\d+)", src)]
@@ -47,14 +60,16 @@ def main():
     base = (HERE / "manuals.html").as_uri()
     jobs = [(f"?m={n}", f"Manual_{n}.pdf") for n in manual_numbers()]
     jobs += [("", "All_manuals_print.pdf"), ("?key", "Coordinator_answer_key.pdf")]
-    with tempfile.TemporaryDirectory() as profile:      # own profile: works while the browser is open
-        for query, name in jobs:
-            target = OUT / name
+    for query, name in jobs:
+        target = OUT / name
+        target.unlink(missing_ok=True)             # so a print that silently fails is caught below
+        # A fresh profile per page: works while the browser is open, and no print hands off to another.
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
             r = subprocess.run([browser, "--headless", "--disable-gpu", "--no-pdf-header-footer",
                                 "--no-first-run", f"--user-data-dir={profile}",
                                 "--virtual-time-budget=4000", f"--print-to-pdf={target}", base + query],
                                capture_output=True, text=True, timeout=120)
-            if not target.is_file():
+            if not wait_for_file(target):          # Edge can return before its print is written
                 print(r.stderr, file=sys.stderr)
                 sys.exit(f"could not write manuals/{name}")
             print("wrote manuals/" + name)

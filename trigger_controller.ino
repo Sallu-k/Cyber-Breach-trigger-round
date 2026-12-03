@@ -1,15 +1,16 @@
 /* STEMQUEST Round 3 - Cyber Breach board controller
    Wires + buzzer only. Everything visual happens on the screen.
 
-   BOARD: Arduino Uno + a small breadboard. 5 jumpers, no decoys.
-   Pull wires (x3): D2, D4, D6 (a pin apart) -> the breadboard GND rail.
+   BOARD: Arduino Uno + a small breadboard. 6 jumpers.
+   Pull wires (x5): D2, D4, D6, D8, D10 (a pin apart) -> the breadboard GND
+     rail. Each manual uses 3 in order; the other 2 are that team's fakes.
      Wires are named by the pin printed on the Uno; colour doesn't matter.
-   GND (x1): the Uno's GND pin (next to D13) -> the breadboard GND rail.
-   Buzzer (x1): D8 -> buzzer +. The buzzer's - leg sits in the GND rail.
+   GND (x1): a GND pin on the Uno's power header -> the breadboard GND rail.
+   Buzzer (no jumper): + leg straight into D12, - leg into the GND socket
+     two pins along (GND, D13, D12). Its current then goes straight to GND
+     and never through the rail the pull wires sense against.
      A PASSIVE buzzer (open PCB underneath) plays the tunes properly; an
-     active one plays them rougher. A magnetic (coil) passive buzzer pulls
-     a lot of current: put a 100 ohm resistor in place of the D8 jumper if
-     the sound is harsh or wires misread while it plays.
+     active one plays them rougher.
 
    Sense pins use INPUT_PULLUP: wire in = LOW, wire pulled = HIGH.
    They are never outputs, so a loose wire can't short anything.
@@ -19,14 +20,18 @@
    run `python build_firmware.py` so the page carries the new build.
    Each team's order arrives over serial from the game page
    (the coordinator clicks the manual number), or type it by hand in any
-   serial monitor at 115200 baud, e.g.  SET:4,2,6
+   serial monitor at 115200 baud, e.g.  SET:4,2,8
 
    Serial 115200, newline terminated. Wires are always named by pin number.
    PC -> board : SET:<pin>,<pin>,<pin>   this team's order (also resets)
                  RESET | START | START:<2|3> | ACK:<stage> | BUZZ
                  SND:<KEY|TRAP|WRONG|OK|WIN|START>   play a sound effect
+                 STATE:<stages>:<accepted>:<waiting 0|1>:<5 x 1|0>
+                   set the round exactly (coordinator undo): the mask marks
+                   wires already used (D2..D10); unmarked wires count again
+                   once pushed back in and pulled. Replies STATE_OK + WIRES.
                  RESUME:<stages>:<accepted>:<waiting 0|1>
-   Board -> PC : READY, RESET, FW:<version>, ORDER:<pin>,<pin>,<pin>, WIRES:<3 x 1|0>,
+   Board -> PC : READY, RESET, FW:<version>, ORDER:<pin>,<pin>,<pin>, WIRES:<5 x 1|0>,
                  READY_TO_START, STARTED:<stages>, WIRE_OK:<stage>:<pin>,
                  WRONG_WIRE:<pin>, CODE_ACCEPTED:<stage>, ALL_CLEAR,
                  RESUMED:<accepted>:<waiting>, ERROR:<reason>[:<detail>]
@@ -36,25 +41,25 @@
    the finish; the page asks for KEY (each typed letter), TRAP (wire out of
    order, on Enter) and WRONG (wrong word). BUZZ = WRONG, for older pages.
    Wires are not read while a sound plays, nor 100 ms after.
-   WIRES lists D2, D4, D6 in order, 1 = plugged in. It is sent on reset, on
+   WIRES lists D2, D4, D6, D8, D10 in order, 1 = plugged in. It is sent on reset, on
    resume, and whenever a wire changes while no round is running.
-   A wrong wire is a right wire pulled out of order (there are no decoys).
+   WRONG_WIRE = a fake wire, or a right wire pulled out of order.
    The PC owns the timer, penalties, keys and final code.
 */
 
 #include <string.h>
 
-const byte FW_VERSION = 5;     // bump on every change; the page shows it
+const byte FW_VERSION = 7;     // bump on every change; the page shows it
 const byte MAX_STAGES = 3;
-const byte WIRE_COUNT = 3;
-const byte SENSE_PINS[WIRE_COUNT] = {2, 4, 6};
-const byte BUZZER_PIN = 8;
+const byte WIRE_COUNT = 5;
+const byte SENSE_PINS[WIRE_COUNT] = {2, 4, 6, 8, 10};
+const byte BUZZER_PIN = 12;
 const unsigned long DEBOUNCE_MS = 80;     // a pull is permanent; brief contact flickers are ignored
 const unsigned long SOUND_QUIET_MS = 100; // wires are not read while a sound plays, nor just after:
                                           // buzzer current through the shared GND rail can make
                                           // every wire read as pulled while it sounds
 
-byte expectedPins[MAX_STAGES] = {4, 2, 6};   // Manual 1 until a SET arrives
+byte expectedPins[MAX_STAGES] = {4, 2, 8};   // Manual 1 until a SET arrives
 
 bool stableOpen[WIRE_COUNT];
 bool candidateOpen[WIRE_COUNT];
@@ -262,14 +267,36 @@ void resumeGame(byte stages, byte accepted, bool waiting) {
   promoteEarlyWire();
 }
 
-// SET:a,b,c  the three wire pins D2, D4, D6 in any order. Always ends any round
+// STATE:s:a:w:mask  e.g. STATE:3:1:0:01000 — the page's undo puts the round back
+// exactly: stages, stages accepted, waiting for a key, and which wires are used up.
+void applyState(const char *a) {
+  if (strlen(a) != 6 + WIRE_COUNT || a[1] != ':' || a[3] != ':' || a[5] != ':' ||
+      a[0] < '2' || a[0] > '3' || a[2] < '0' || a[4] < '0' || a[4] > '1') {
+    Serial.println(F("ERROR:BAD_STATE")); return;
+  }
+  byte stages = a[0] - '0', accepted = a[2] - '0';
+  if (accepted >= stages) { Serial.println(F("ERROR:BAD_STATE")); return; }
+  for (byte i = 0; i < WIRE_COUNT; i++) if (a[6 + i] != '0' && a[6 + i] != '1') { Serial.println(F("ERROR:BAD_STATE")); return; }
+  stopSound();
+  stageCount = stages; stageIndex = accepted; waitingForAck = a[4] == '1';
+  gameRunning = true; roundUsed = true;
+  primeWireReadings();                 // a wire still out has to go back in before it can count again
+  for (byte i = 0; i < WIRE_COUNT; i++) counted[i] = a[6 + i] == '1';
+  Serial.println(F("STATE_OK"));
+  printWires();
+}
+
+// SET:a,b,c  three different wire pins out of D2, D4, D6, D8, D10. Always ends any round
 // (a round stopped at the whistle is still running here), then resets.
 void setOrder(const char *list) {
   byte pins[MAX_STAGES];
+  const char *c = list;
   for (byte i = 0; i < MAX_STAGES; i++) {
-    byte pin = (byte)(list[i * 2] - '0');
-    char sep = list[i * 2 + 1];
-    bool sepOk = (i == MAX_STAGES - 1) ? sep == '\0' : sep == ',';
+    byte pin = 0, digits = 0;                 // pins can have two digits (D10)
+    while (*c >= '0' && *c <= '9' && digits < 2) { pin = pin * 10 + (*c - '0'); c++; digits++; }
+    char sep = *c;
+    if (sep) c++;
+    bool sepOk = digits > 0 && ((i == MAX_STAGES - 1) ? sep == '\0' : sep == ',');
     bool dup = false;
     for (byte j = 0; j < i; j++) if (pins[j] == pin) dup = true;
     if (wireIndex(pin) == 255 || dup || !sepOk) { Serial.println(F("ERROR:BAD_ORDER")); return; }
@@ -296,8 +323,10 @@ void checkWires() {
     }
     if (candidateOpen[i] != stableOpen[i] && now - candidateSince[i] >= DEBOUNCE_MS) {
       stableOpen[i] = candidateOpen[i];
-      if (gameRunning) { if (stableOpen[i]) onWireOpened(i); }
-      else changed = true;
+      if (gameRunning) {
+        if (stableOpen[i]) onWireOpened(i);
+        else changed = true;          // pushed back in mid-round (after an undo): tell the page
+      } else changed = true;
     }
   }
   if (changed) printWires();     // setup view: which wires are plugged in
@@ -337,6 +366,8 @@ void handleCommand(char *line) {
              line[7] >= '2' && line[7] <= '3' && line[9] >= '0' && line[9] <= '2' &&
              (line[11] == '0' || line[11] == '1')) {
     resumeGame((byte)(line[7] - '0'), (byte)(line[9] - '0'), line[11] == '1');
+  } else if (strncasecmp(line, "STATE:", 6) == 0) {
+    applyState(line + 6);
   } else {
     Serial.println(F("ERROR:UNKNOWN_COMMAND"));
   }

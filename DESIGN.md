@@ -153,7 +153,7 @@ components:
 
 **Creative North Star: "Cut the Lines, Lift the Redaction"**
 
-The screen is an intrusion-response file on black stock. Its hero is the **breach map**: three live attack lines (D2, D4, D6) drop from an intruder core, each ending in its own glowing light. Data visibly flows up every live line. Pulling any wire severs its line: the light flares, the line breaks, and a purple key pop-up takes over the screen. Right and wrong pulls look identical until Enter. The right 5-letter word kills the line in its stage colour (cyan, amber, magenta): sparks and a burst ring in that colour, the pop-up cells turn that colour one by one, a core shield breaks, and the stage key's redaction bar scans away. A wire pulled out of order glitches the pop-up and its light white and leaves an ✕. When the last key lands, every remaining line goes dead, the core reads INTRUDER LOCKED OUT, the final code is unredacted and a CONTAINED stamp lands over it.
+The screen is an intrusion-response file on black stock. Its hero is the **breach map**: five live attack lines (D2, D4, D6, D8, D10) drop from an intruder core, each ending in its own glowing light. Data visibly flows up every live line. Pulling any wire severs its line: the light flares, the line breaks, and a purple key pop-up takes over the screen. Right and wrong pulls look identical until Enter. The right 5-letter word kills the line in its stage colour (cyan, amber, magenta): sparks and a burst ring in that colour, the pop-up cells turn that colour one by one, a core shield breaks, and the stage key's redaction bar scans away. A wire pulled out of order glitches the pop-up and its light white and leaves an ✕. When the last key lands, every remaining line goes dead, the core reads INTRUDER LOCKED OUT, the final code is unredacted and a CONTAINED stamp lands over it.
 
 There are no LEDs on the hardware; every visual signal is on screen. Motion is always on (user decision): hex-traffic canvas, sweep beam, flowing lines, spinning light rings, clock colon. The sweep stops on finished and stopped screens so judges' photographs are clean.
 
@@ -202,7 +202,7 @@ A single file container, max 1360px. Desktop grid (1.32fr / 1fr): head; team-man
 Seven square buttons; the picked one fills green. A hint names what the board holds ("Board loaded with manual 4"). Locked while a round is running or paused.
 
 ### Breach Map
-An intruder-core bar (title, live-line count, three shields, access %) and three line columns (one per pull wire). Each column: a 4px line with an upward dash flow, a 74px light (dashed spinning ring, inner ring, glowing core dot), the pin name, and a status label.
+An intruder-core bar (title, live-line count, three shields, access %) and five line columns (one per pull wire). Each column: a 4px line with an upward dash flow, a 74px light (dashed spinning ring, inner ring, glowing core dot), the pin name, and a status label.
 - **States:** offline / armed (slow flow) / live (full flow) / unplugged (blinking white ring, "Not plugged in") / cut-wait (purple fast ring, same for right and trap) / cut-ok (stage-colour glowing ring + check, "Killed · stage N") / cut-bad (white ring + ✕, pin struck through) / cut-out (dim) / dead (after the win).
 - **Moments:** sever on every pull (light flares 1.4×, white burst, line breaks), kill on a right key (stage-colour burst and 8 sparks) and trap on Enter after a wrong wire (glitch with invert steps, white burst).
 - In demo mode the lines are buttons.
@@ -217,6 +217,11 @@ Fixed overlay with scanlines. Panel: purple border and corner brackets, kicker (
 
 ### Stage Keys and Final Code
 Three cards (01–03) with the line name once cut, a redaction bar that lifts on acceptance, and the cleared time. Then the final-code bar and the CONTAINED / TIME CALLED stamp.
+
+### Wrong-pull feedback and coordinator undo
+On Enter after a wrong pull the pop-up glitches white and shows two lines: the verdict in display type (**Fake wire D6 · +30 s** or **D2 out of order · +30 s**) and, in mono, what to do next. It stays up 2.6 s. After it closes the directive keeps the same two lines (white, not purple) until the next pull. A fake's light reads **Fake wire · +30 s**, an early one **Early · +30 s**; when an early wire's turn comes its pop-up kicker reads **D2 was pulled early · now step 2**.
+
+**Undo · double-click** sits beside Stop at whistle (and inside the pop-up as *Coordinator: undo · double-click*), ghost style, shown only when there is a step to undo. A single click turns its label into *Double-click: undo …* for 3 s. A wire whose pull was undone shows **Push back in** under its light.
 
 ### Firmware Dialog
 Coordinator setup, opened from **Firmware** in the head (it reads **Update firmware** with a white border when the linked board reports an older version). Same panel shape as the key pop-up but **green** border, brackets and kicker: it is setup, not the step in play, so it never uses purple. Two source tiles (bundled firmware / a .hex file; the picked one gets the green-deep wash), a bootloader select, a thin green progress bar (white on failure) and one status line. Only openable while no round is running.

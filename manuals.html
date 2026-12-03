@@ -70,16 +70,21 @@ function pinMap(t) {
   let x = 30, g = `<rect x="10" y="94" width="${W - 20}" height="40" fill="#0b4c5c"/>`;
   for (const p of pins) {
     if (p === 'gap') { x += 14; continue; }
-    const n = +p, wire = WIRE_PINS.includes(n), step = t.order.indexOf(n);
+    const n = +p, wire = WIRE_PINS.includes(n), step = t.order.indexOf(n), fake = wire && step < 0;
     const used = wire || p === 'GND' || n === BUZZER_PIN;
     g += `<rect x="${x - 8}" y="106" width="16" height="16" fill="#151515" stroke="${wire ? '#4af08c' : used ? '#9aa39a' : 'none'}" stroke-width="2.5"/>`;
     g += `<text x="${x}" y="152" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="${wire ? 17 : 12}" fill="${wire ? '#0b0f0c' : '#777'}">${p === 'GND' ? 'GND' : 'D' + p}</text>`;
     if (wire) {
       g += `<path d="M${x} 114 C ${x} 70, ${x + 16} 62, ${x + 18} 46" stroke="#0b0f0c" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-      g += `<circle cx="${x}" cy="28" r="21" fill="${STAGE_COLORS[step]}" stroke="#0b0f0c" stroke-width="3"/>`;
-      g += `<text x="${x}" y="37" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="27" fill="#0b0f0c">${step + 1}</text>`;
+      if (fake) {                                   // this team's fake wire: never pull it
+        g += `<circle cx="${x}" cy="28" r="21" fill="#fff" stroke="#0b0f0c" stroke-width="3"/>`;
+        g += `<path d="M${x - 9} 19 L${x + 9} 37 M${x + 9} 19 L${x - 9} 37" stroke="#0b0f0c" stroke-width="4" stroke-linecap="round"/>`;
+      } else {
+        g += `<circle cx="${x}" cy="28" r="21" fill="${STAGE_COLORS[step]}" stroke="#0b0f0c" stroke-width="3"/>`;
+        g += `<text x="${x}" y="37" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="27" fill="#0b0f0c">${step + 1}</text>`;
+      }
     } else if (n === BUZZER_PIN) {
-      g += `<text x="${x}" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#777">buzzer</text>`;
+      g += `<text x="${x - 20}" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#777">buzzer</text>`;
     }
     x += pitch;
   }
@@ -94,8 +99,8 @@ const manualPage = t => `
   </div>
   <div class="tell">Tell the coordinator: <b>“We are MANUAL ${t.manual}”</b></div>
   <div class="rules">
-    <div class="rule">All 3 wires, in this order<small>Read the pin name printed on the Arduino (D2, D4, D6). Wire colours don't matter.</small></div>
-    <div class="rule bad">Wrong order = +30 s<small>Every pull opens a key box. A wire pulled before its turn costs 30 s when you press Enter.</small></div>
+    <div class="rule">Only these 3 wires, in this order<small>Read the pin name printed on the Arduino (D2, D4…). Wire colours don't matter.</small></div>
+    <div class="rule bad">Wrong wire = +30 s<small>Every pull opens a key box. A fake wire (✕) or a wire pulled before its turn costs 30 s on Enter; the screen then says what to do.</small></div>
     <div class="rule bad">Wrong word = +30 s<small>Typing is free and Backspace fixes mistakes. Only Enter sends the word.</small></div>
   </div>
   <div class="map"><h2>Your pins on the Arduino</h2>${pinMap(t)}</div>
@@ -111,7 +116,7 @@ const manualPage = t => `
     <div><b>After step 3</b>Your final code appears under BREACH CONTAINED. Hands off the board, raise your hand.</div>
     <div><b>Short game?</b>If the host says it's a 2-stage round, you're finished after step 2.</div>
   </div>
-  <div class="foot"><span>Never push a pulled wire back in. Don't touch the GND or buzzer wires.</span><span>Manual ${t.manual} of ${TEAMS.length}</span></div>
+  <div class="foot"><span>Don't touch the wires marked ✕. Never push a pulled wire back in. Leave the GND wire and buzzer alone.</span><span>Manual ${t.manual} of ${TEAMS.length}</span></div>
 </section>`;
 
 function keyPage() {
@@ -125,7 +130,7 @@ function keyPage() {
     ${TEAMS.map(t => `<tr><td class="m">${t.manual}</td><td><b>${t.order.map(n => 'D' + n).join(' → ')}</b></td>${t.keys.map(k => `<td>${esc(k)}</td>`).join('')}<td><b>${esc(t.final)}</b></td></tr>`).join('')}
   </table>
   <div class="note">Before each team: on the game page click the team's <b>manual number</b>. The page sends that pull order to the board over USB, so the Arduino never needs re-uploading. The header shows “Manual N” and the hint says “Board loaded with manual N”.<br><br>
-  Every board: Arduino Uno, 3 pull wires from ${WIRE_PINS.map(n => 'D' + n).join(', ')} into the breadboard GND rail, 1 wire from the Uno's GND to the rail, buzzer on D${BUZZER_PIN}. No decoys and no LEDs: each line's light is on the screen, and a wire pulled out of order costs 30 s.<br><br>
+  Every board: Arduino Uno, 5 pull wires from ${WIRE_PINS.map(n => 'D' + n).join(', ')} into the breadboard GND rail, 1 wire from a power-header GND to the rail, buzzer legs straight into D${BUZZER_PIN} (+) and the GND beside D13 (−). No LEDs: each line's light is on the screen. Each manual uses 3 wires; the other 2 are that team's fakes. A fake wire or a wire pulled out of order costs 30 s.<br><br>
   ${shared.length ? `3 wires only have 6 orders, so manuals ${shared.join(', ')} share a pull order. Their words and final codes differ. Don't seat those teams side by side.` : 'Every manual has its own pull order.'}</div>
 </section>`;
 }
