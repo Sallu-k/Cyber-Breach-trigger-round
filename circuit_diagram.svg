@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" font-family="Consolas, 'JetBrains Mono', monospace" role="img" aria-label="Cyber Breach board wiring: Arduino Uno, pull wires on D2, D4 and D6 to the GND rail, one GND wire, buzzer on D8">
+<rect width="1000" height="650" fill="#030604"/>
+
+<!-- title -->
+<text x="40" y="44" fill="#eef4ef" font-family="'Arial Narrow', sans-serif" font-weight="700" font-size="30">CYBER BREACH BOARD · ARDUINO UNO · 5 WIRES</text>
+<text x="40" y="68" fill="#a3b5a7" font-size="14">3 pull wires (D2, D4, D6) + 1 GND wire + 1 buzzer wire (D8). No decoys, no LEDs. Any wire colour.</text>
+
+<g transform="translate(0,52)">
+<!-- breadboard strip: one terminal row + the GND rail -->
+<rect x="150" y="96" width="540" height="64" rx="6" fill="#d9ddd6" stroke="#9aa39a"/>
+<line x1="162" y1="146" x2="678" y2="146" stroke="#2b6cd4" stroke-width="2"/>
+<text x="664" y="141" text-anchor="end" fill="#2b6cd4" font-size="11" font-weight="700">− GND RAIL</text>
+<g fill="#6d746d">
+  <!-- terminal row holes (y=112) -->
+  <rect x="263" y="109" width="6" height="6"/><rect x="289" y="109" width="6" height="6"/><rect x="315" y="109" width="6" height="6"/><rect x="341" y="109" width="6" height="6"/><rect x="367" y="109" width="6" height="6"/>
+  <!-- rail holes (y=132) -->
+  <rect x="211" y="129" width="6" height="6"/><rect x="237" y="129" width="6" height="6"/><rect x="263" y="129" width="6" height="6"/><rect x="341" y="129" width="6" height="6"/><rect x="367" y="129" width="6" height="6"/>
+  <rect x="419" y="129" width="6" height="6"/><rect x="445" y="129" width="6" height="6"/><rect x="497" y="129" width="6" height="6"/><rect x="523" y="129" width="6" height="6"/><rect x="549" y="129" width="6" height="6"/><rect x="575" y="129" width="6" height="6"/><rect x="601" y="129" width="6" height="6"/><rect x="627" y="129" width="6" height="6"/>
+</g>
+
+<!-- active buzzer: + leg in the terminal row, − leg in the GND rail -->
+<line x1="318" y1="74" x2="318" y2="112" stroke="#b9c2b9" stroke-width="3"/>
+<line x1="344" y1="74" x2="344" y2="132" stroke="#b9c2b9" stroke-width="3"/>
+<circle cx="331" cy="58" r="26" fill="#111" stroke="#444" stroke-width="2"/>
+<circle cx="331" cy="58" r="6" fill="#333"/>
+<text x="304" y="40" text-anchor="end" fill="#eef4ef" font-size="15" font-weight="700">+</text>
+<text x="360" y="40" fill="#eef4ef" font-size="15" font-weight="700">−</text>
+<text x="372" y="62" fill="#a3b5a7" font-size="12">active buzzer (5 V)</text>
+
+<!-- Arduino Uno -->
+<rect x="80" y="196" width="610" height="320" rx="14" fill="#0b4c5c" stroke="#1d7f93" stroke-width="2"/>
+<rect x="52" y="262" width="78" height="62" rx="4" fill="#9aa3a6" stroke="#5e676a"/>
+<text x="91" y="298" text-anchor="middle" fill="#1b2326" font-size="11" font-weight="700">USB</text>
+<rect x="58" y="400" width="70" height="56" rx="4" fill="#1a1a1a" stroke="#444"/>
+<text x="93" y="432" text-anchor="middle" fill="#888" font-size="10">POWER</text>
+<text x="400" y="350" text-anchor="middle" fill="#e7f2f4" font-family="'Arial Narrow', sans-serif" font-weight="700" font-size="40">ARDUINO UNO</text>
+<text x="400" y="374" text-anchor="middle" fill="#8fc3cc" font-size="12">digital header along the top edge</text>
+
+<!-- digital header: SCL SDA AREF GND 13 12 11 10 9 8 | 7 6 5 4 3 2 1 0 (sockets 20 px, pitch 26, gap after D8) -->
+<rect x="162" y="204" width="264" height="30" fill="#151515"/>
+<rect x="436" y="204" width="214" height="30" fill="#151515"/>
+<g fill="#2a2a2a">
+  <rect x="170" y="210" width="14" height="14"/><rect x="196" y="210" width="14" height="14"/><rect x="222" y="210" width="14" height="14"/>
+  <rect x="274" y="210" width="14" height="14"/><rect x="300" y="210" width="14" height="14"/><rect x="326" y="210" width="14" height="14"/><rect x="352" y="210" width="14" height="14"/><rect x="378" y="210" width="14" height="14"/>
+  <rect x="444" y="210" width="14" height="14"/><rect x="496" y="210" width="14" height="14"/><rect x="548" y="210" width="14" height="14"/><rect x="600" y="210" width="14" height="14"/><rect x="626" y="210" width="14" height="14"/>
+</g>
+<!-- used sockets -->
+<g fill="#000" stroke="#4af08c" stroke-width="2">
+  <rect x="248" y="210" width="14" height="14"/>
+  <rect x="404" y="210" width="14" height="14"/>
+  <rect x="470" y="210" width="14" height="14"/><rect x="522" y="210" width="14" height="14"/><rect x="574" y="210" width="14" height="14"/>
+</g>
+<g font-size="10" text-anchor="middle" fill="#8fc3cc">
+  <text x="177" y="248">SCL</text><text x="203" y="248">SDA</text><text x="229" y="248">AREF</text>
+  <text x="281" y="248">13</text><text x="307" y="248">12</text><text x="333" y="248">~11</text><text x="359" y="248">~10</text><text x="385" y="248">~9</text>
+  <text x="451" y="248">7</text><text x="503" y="248">~5</text><text x="555" y="248">3</text><text x="607" y="248">TX1</text><text x="633" y="248">RX0</text>
+</g>
+<g font-size="13" font-weight="700" text-anchor="middle" fill="#eef4ef">
+  <text x="255" y="250">GND</text><text x="411" y="250">8</text>
+  <text x="477" y="250" fill="#4af08c">~6</text><text x="529" y="250" fill="#4af08c">4</text><text x="581" y="250" fill="#4af08c">2</text>
+</g>
+<text x="400" y="272" text-anchor="middle" fill="#8fc3cc" font-size="10">DIGITAL (PWM~)</text>
+
+<!-- power + analog headers (unused) -->
+<rect x="250" y="480" width="200" height="26" fill="#151515"/>
+<rect x="470" y="480" width="160" height="26" fill="#151515"/>
+<g font-size="9" text-anchor="middle" fill="#6f99a1">
+  <text x="270" y="474">IOREF</text><text x="300" y="474">RST</text><text x="330" y="474">3V3</text><text x="360" y="474">5V</text><text x="388" y="474">GND</text><text x="414" y="474">GND</text><text x="440" y="474">VIN</text>
+  <text x="485" y="474">A0</text><text x="511" y="474">A1</text><text x="537" y="474">A2</text><text x="563" y="474">A3</text><text x="589" y="474">A4</text><text x="615" y="474">A5</text>
+</g>
+
+<!-- wires -->
+<g fill="none" stroke-linecap="round" stroke-width="6">
+  <!-- 4 · GND -> GND rail -->
+  <path d="M255 217 C 255 190, 240 170, 240 132" stroke="#1b1b1b"/>
+  <path d="M255 217 C 255 190, 240 170, 240 132" stroke="#9aa39a" stroke-width="2"/>
+  <!-- 5 · D8 -> buzzer + -->
+  <path d="M411 217 C 411 175, 330 175, 318 112" stroke="#ff9a3c"/>
+  <!-- 1-3 · pull wires: D6, D4, D2 -> GND rail, each with a pull loop -->
+  <path d="M477 217 C 477 170, 440 186, 448 132" stroke="#4af08c"/>
+  <path d="M529 217 C 529 170, 492 186, 500 132" stroke="#4af08c"/>
+  <path d="M581 217 C 581 170, 544 186, 552 132" stroke="#4af08c"/>
+</g>
+<g fill="#4af08c" stroke="#030604" stroke-width="2">
+  <circle cx="462" cy="178" r="11"/><circle cx="514" cy="178" r="11"/><circle cx="566" cy="178" r="11"/>
+</g>
+<g font-size="10" font-weight="700" text-anchor="middle" fill="#02130a">
+  <text x="462" y="182">D6</text><text x="514" y="182">D4</text><text x="566" y="182">D2</text>
+</g>
+
+<!-- legend -->
+<g font-size="14" fill="#eef4ef">
+  <text x="726" y="122" font-weight="700" fill="#4af08c">PULL WIRES ×3</text>
+  <text x="726" y="146">1  D2 → GND rail</text>
+  <text x="726" y="168">2  D4 → GND rail</text>
+  <text x="726" y="190">3  D6 → GND rail</text>
+  <text x="726" y="232" font-weight="700" fill="#b9c2b9">GND ×1</text>
+  <text x="726" y="256">4  Uno GND → GND rail</text>
+  <text x="726" y="298" font-weight="700" fill="#ff9a3c">BUZZER ×1</text>
+  <text x="726" y="322">5  D8 → buzzer +</text>
+  <text x="726" y="344" fill="#a3b5a7" font-size="12">buzzer − leg sits in the rail</text>
+  <text x="726" y="392" font-weight="700" fill="#a3b5a7">UNUSED</text>
+  <text x="726" y="414" fill="#a3b5a7" font-size="12">every other pin, power</text>
+  <text x="726" y="432" fill="#a3b5a7" font-size="12">and analog headers</text>
+</g>
+
+</g>
+
+<!-- notes -->
+<text x="40" y="604" fill="#a3b5a7" font-size="13">Wire in = pin reads LOW, pulled = HIGH (INPUT_PULLUP). The screen shows each line's light.</text>
+<text x="40" y="626" fill="#a3b5a7" font-size="13">No decoys: every team pulls all 3 wires; pulling one out of its manual's order costs +30 s.</text>
+</svg>

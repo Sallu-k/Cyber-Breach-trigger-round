@@ -1,0 +1,1418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#040705">
+<title>Cyber Breach · STEMQUEST Round 3</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{
+  color-scheme:dark;
+  --ground:#030604;
+  --sheet:#080f0a;
+  --sheet-2:#0c1610;
+  --rule:#1c2b21;
+  --rule-strong:#2c4535;
+  --ink:#eef4ef;
+  --ink-2:#a3b5a7;
+  --ink-3:#71857a;
+  --green:#4af08c;
+  --green-hi:#8dffb9;
+  --green-deep:#0f2a1a;
+  --purple:#b88dff;
+  --purple-deep:#1d1430;
+  --bar:#dfe9e1;
+  --display:"Barlow Condensed","Bahnschrift SemiCondensed","Arial Narrow",sans-serif;
+  --mono:"JetBrains Mono",Consolas,ui-monospace,monospace;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{background:var(--ground);scrollbar-color:var(--rule-strong) var(--ground)}
+::selection{background:var(--green);color:#03140a}
+body{margin:0;min-height:100vh;color:var(--ink);font:500 17px/1.45 var(--display);letter-spacing:.01em;padding:clamp(10px,2vw,24px);overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.hidden{display:none!important}
+
+/* ambient layers: always running */
+#traffic{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.file{position:relative;z-index:1;max-width:1360px;margin:0 auto;background:linear-gradient(180deg,rgba(8,15,10,.94),rgba(6,12,8,.96));border:1px solid var(--rule-strong);box-shadow:0 24px 48px -16px rgba(0,0,0,.8);display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);grid-template-areas:"head head" "pick pick" "banner banner" "map clock" "stages clock" "log log";overflow:hidden}
+.file::after{content:"";position:absolute;left:0;right:0;top:-30%;height:28%;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(74,240,140,.04) 70%,rgba(74,240,140,.11) 99%,transparent);animation:sweep 7.5s linear infinite;z-index:5}
+@keyframes sweep{to{transform:translateY(470%)}}
+.file.at-rest::after{animation:none;opacity:0}
+.cross{position:absolute;width:15px;height:15px;z-index:6;pointer-events:none}
+.cross::before,.cross::after{content:"";position:absolute;background:var(--green)}
+.cross::before{left:7px;top:0;width:1px;height:15px}.cross::after{top:7px;left:0;height:1px;width:15px}
+.cross.tl{left:6px;top:6px}.cross.tr{right:6px;top:6px}.cross.bl{left:6px;bottom:6px}.cross.br{right:6px;bottom:6px}
+.field-label{font:700 .72rem/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+
+/* head */
+.head{grid-area:head;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:14px 28px;padding:18px clamp(18px,2.4vw,32px) 14px;border-bottom:1px solid var(--rule-strong)}
+.ident h1{margin:0;font:800 clamp(2.4rem,4.6vw,4rem)/.86 var(--display);letter-spacing:-.012em;text-transform:uppercase}
+.ident h1 span{color:var(--green)}
+.ident p{margin:7px 0 0;font:500 .76rem/1.3 var(--mono);color:var(--ink-2);letter-spacing:.06em}
+.ident p b{color:var(--ink);font-weight:700}
+.link{justify-self:end;display:flex;align-items:center;gap:10px;font:700 .74rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.lamp{width:10px;height:10px;border-radius:50%;background:#26302a;box-shadow:inset 0 0 0 1px #43514a}
+.lamp.on{background:var(--green);box-shadow:0 0 0 4px rgba(74,240,140,.16);animation:blinkSoft 1.6s ease-in-out infinite}
+.lamp.lost{background:var(--ink);box-shadow:0 0 0 4px rgba(238,244,239,.14);animation:blinkSoft .7s steps(2) infinite}
+@keyframes blinkSoft{50%{opacity:.45}}
+.ops{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+
+.btn{appearance:none;border:1px solid var(--rule-strong);background:transparent;color:var(--ink);padding:11px 16px;font:700 .8rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:background-color .18s var(--ease-out),border-color .18s var(--ease-out),color .18s var(--ease-out),transform .18s var(--ease-out)}
+.btn:hover:not(:disabled){border-color:var(--green);color:var(--green-hi)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#02130a}
+.btn.primary:hover:not(:disabled){background:var(--green-hi);border-color:var(--green-hi);color:#02130a}
+.btn.ghost{border-color:transparent;color:var(--ink-2)}
+.btn.ghost:hover:not(:disabled){border-color:var(--rule-strong);color:var(--ink)}
+.btn.whistle{border-color:var(--ink);color:var(--ink)}
+.btn.whistle:hover:not(:disabled){background:var(--ink);color:#050806;border-color:var(--ink)}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+
+/* manual picker */
+.pick{grid-area:pick;display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:10px clamp(18px,2.4vw,32px);border-bottom:1px solid var(--rule-strong);background:var(--sheet-2)}
+.pick .field-label{color:var(--ink-2)}
+.manuals{display:flex;gap:6px;flex-wrap:wrap}
+.mbtn{appearance:none;width:2.9rem;height:2.5rem;border:1px solid var(--rule-strong);background:transparent;color:var(--ink);font:800 1.45rem/1 var(--display);cursor:pointer;transition:background-color .18s var(--ease-out),border-color .18s var(--ease-out),color .18s var(--ease-out)}
+.mbtn:hover:not(:disabled){border-color:var(--green);color:var(--green-hi)}
+.mbtn[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#02130a}
+.mbtn:disabled{opacity:.38;cursor:not-allowed}
+.pick .hint{font:500 .76rem/1.3 var(--mono);color:var(--ink-2);letter-spacing:.04em}
+.pick .hint.warn{color:var(--ink);font-weight:700}
+
+/* paused banner */
+.banner{grid-area:banner;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px clamp(18px,2.4vw,32px);background:var(--ink);color:#040705;font:800 1.2rem/1.1 var(--display);text-transform:uppercase}
+.banner span{font:700 .74rem/1.3 var(--mono);letter-spacing:.06em;text-transform:none}
+
+/* ===== breach map ===== */
+.map{grid-area:map;position:relative;display:flex;flex-direction:column;padding:18px clamp(18px,2.4vw,32px) 14px;border-right:1px solid var(--rule-strong);border-bottom:1px solid var(--rule-strong);min-width:0}
+.core{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border:1px solid var(--rule-strong);background:linear-gradient(90deg,var(--green-deep),rgba(15,42,26,.15));overflow:hidden}
+.core::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(141,255,185,.12),transparent);transform:translateX(-100%);animation:scan 3.2s linear infinite}
+@keyframes scan{to{transform:translateX(100%)}}
+.core h2{margin:0;font:800 1.35rem/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.core h2 small{display:block;font:700 .68rem/1 var(--mono);letter-spacing:.14em;color:var(--ink-2);margin-top:5px}
+.access{display:flex;align-items:center;gap:12px}
+.access b{font:800 2rem/1 var(--display);font-variant-numeric:tabular-nums;color:var(--green);min-width:3.2ch;text-align:right}
+.shields{display:flex;gap:5px}
+.seg{width:clamp(30px,4vw,54px);height:18px;background:var(--green);box-shadow:0 0 12px rgba(74,240,140,.55);animation:segHum 2.2s ease-in-out infinite}
+.seg:nth-child(2){animation-delay:.3s}.seg:nth-child(3){animation-delay:.6s}
+@keyframes segHum{50%{opacity:.7}}
+.seg[data-state="down"]{background:transparent;box-shadow:inset 0 0 0 2px var(--c);animation:none}
+.seg[data-state="void"]{background:repeating-linear-gradient(135deg,var(--rule-strong) 0 1px,transparent 1px 6px);box-shadow:none;animation:none;opacity:.6}
+.seg.fx-break{animation:segBreak .8s var(--ease-out)}
+@keyframes segBreak{0%{background:var(--ink);box-shadow:0 0 30px 8px rgba(238,244,239,.6);transform:scaleY(1.6)}40%{background:var(--c);transform:scaleY(.4) scaleX(1.2)}100%{background:transparent;transform:none}}
+.core.locked{border-color:var(--green)}
+.core.locked .access b{color:var(--ink)}
+
+.nodes{position:relative;flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-height:290px}
+.node{appearance:none;background:transparent;border:0;padding:0 0 4px;margin:0;display:flex;flex-direction:column;align-items:center;color:var(--ink);cursor:default;position:relative;min-width:0}
+.node:disabled{opacity:1}
+.node.clickable{cursor:pointer}
+.node.clickable:hover .plug{color:var(--green-hi)}
+.node .wire{position:relative;flex:1;width:4px;min-height:80px;background:var(--green-deep);overflow:hidden}
+.node .wire::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 12px,var(--green) 12px 20px);background-size:100% 20px;animation:flow .9s linear infinite;box-shadow:0 0 10px rgba(74,240,140,.6)}
+@keyframes flow{to{background-position:0 -40px}}
+.node .wire::after{content:"";position:absolute;left:0;right:0;top:38%;height:18%;background:var(--ground);transform:scaleY(0);transition:transform .35s var(--ease-out)}
+.light{position:relative;width:74px;height:74px;display:grid;place-items:center;margin:2px 0 8px}
+.light .ring{position:absolute;inset:0;border-radius:50%;border:1.5px dashed var(--green);animation:spin 7s linear infinite;opacity:.8}
+.light .ring2{position:absolute;inset:9px;border-radius:50%;border:1px solid rgba(74,240,140,.35)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.light .core-dot{position:relative;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--green-hi),var(--green) 55%,#1c8a4c);box-shadow:0 0 22px 6px rgba(74,240,140,.5);animation:breathe 1.5s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 34px 10px rgba(74,240,140,.65);transform:scale(1.06)}}
+.light .burst{position:absolute;inset:0;border-radius:50%;border:2px solid var(--green-hi);opacity:0;pointer-events:none}
+.light .spk{position:absolute;left:50%;top:50%;width:12px;height:2px;margin:-1px 0 0 -6px;background:var(--green-hi);opacity:0;pointer-events:none}
+.node .plug{font:800 clamp(1.8rem,3vw,2.5rem)/1 var(--display);letter-spacing:.02em;transition:color .2s}
+.node .nstat{margin-top:5px;font:700 .66rem/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--green);text-align:center;min-height:2.4em;padding:0 4px}
+
+/* node states */
+.node[data-state="armed"] .wire::before{animation-duration:2.4s;opacity:.55}
+.node[data-state="armed"] .core-dot{animation-duration:3s}
+.node[data-state="armed"] .nstat{color:var(--ink-2)}
+.node[data-state="offline"] .wire::before,.node[data-state="unplugged"] .wire::before,.node[data-state="dead"] .wire::before{display:none}
+.node[data-state="offline"] .core-dot,.node[data-state="unplugged"] .core-dot,.node[data-state="dead"] .core-dot{background:#1a241e;box-shadow:inset 0 0 0 1px var(--rule-strong);animation:none}
+.node[data-state="offline"] .ring,.node[data-state="unplugged"] .ring,.node[data-state="dead"] .ring{border-color:var(--rule-strong);animation:none}
+.node[data-state="offline"] .nstat,.node[data-state="dead"] .nstat{color:var(--ink-3)}
+.node[data-state="dead"] .plug{color:var(--ink-3)}
+.node[data-state="unplugged"] .nstat{color:var(--ink)}
+.node[data-state="unplugged"] .ring{border-style:solid;border-color:var(--ink);animation:blinkSoft .8s steps(2) infinite}
+.node[data-state^="cut"] .wire{background:var(--rule)}
+.node[data-state^="cut"] .wire::before{display:none}
+.node[data-state^="cut"] .wire::after{transform:scaleY(1)}
+.node[data-state^="cut"] .core-dot{background:#0c130f;box-shadow:none;animation:none}
+.node[data-state^="cut"] .ring{animation:none}
+.node[data-state="cut-wait"] .ring{border-color:var(--purple);animation:spin 1.6s linear infinite;opacity:1}
+.node[data-state="cut-wait"] .core-dot{box-shadow:inset 0 0 0 2px var(--purple)}
+.node[data-state="cut-wait"] .plug,.node[data-state="cut-wait"] .nstat{color:var(--purple)}
+.node[data-state="cut-ok"] .ring{border:3px solid var(--c);opacity:1;box-shadow:0 0 22px var(--c),inset 0 0 14px var(--c)}
+.node[data-state="cut-ok"] .ring2{border-color:var(--c);opacity:.5}
+.node[data-state="cut-ok"] .core-dot{background:transparent;box-shadow:none}
+.node[data-state="cut-ok"] .core-dot::after{content:"";position:absolute;left:7px;top:6px;width:16px;height:9px;border-left:3px solid var(--c);border-bottom:3px solid var(--c);transform:rotate(-45deg)}
+.node[data-state="cut-ok"] .plug,.node[data-state="cut-ok"] .nstat{color:var(--c)}
+.node[data-state="cut-ok"] .wire{background:var(--c);opacity:.35}
+.node[data-state="cut-bad"] .ring{border:2px solid var(--ink);opacity:.9}
+.node[data-state="cut-bad"] .core-dot{background:transparent}
+.node[data-state="cut-bad"] .core-dot::before,.node[data-state="cut-bad"] .core-dot::after{content:"";position:absolute;left:3px;right:3px;top:13px;height:3px;background:var(--ink);transform:rotate(45deg)}
+.node[data-state="cut-bad"] .core-dot::after{transform:rotate(-45deg)}
+.node[data-state="cut-bad"] .plug{color:var(--ink-2);text-decoration:line-through;text-decoration-thickness:3px}
+.node[data-state="cut-bad"] .nstat{color:var(--ink)}
+.node[data-state="cut-out"]{opacity:.45}
+.node[data-state="cut-out"] .nstat{color:var(--ink-3)}
+
+/* one-shot moments */
+.node.fx-sever .light{animation:flare .9s var(--ease-out)}
+@keyframes flare{0%{transform:scale(1)}12%{transform:scale(1.4);filter:brightness(2.4)}100%{transform:scale(1);filter:none}}
+.node.fx-sever .burst{border-color:var(--ink);animation:burst .9s var(--ease-out)}
+.node.fx-kill .light{animation:flare 1s var(--ease-out)}
+.node.fx-kill .burst{border-color:var(--c);border-width:3px;animation:burst 1s var(--ease-out)}
+.node.fx-kill .spk{background:var(--c);height:3px;animation:spark .85s var(--ease-out)}
+@keyframes burst{0%{opacity:1;transform:scale(.5)}100%{opacity:0;transform:scale(2.8)}}
+@keyframes spark{0%{opacity:1;transform:rotate(var(--a)) translateX(10px)}100%{opacity:0;transform:rotate(var(--a)) translateX(78px)}}
+.node.fx-sever .wire{animation:wireFlash .6s steps(3)}
+@keyframes wireFlash{0%,66%{background:var(--green-hi);box-shadow:0 0 16px var(--green)}}
+.node.fx-trap .light{animation:glitch .6s steps(6)}
+@keyframes glitch{0%{transform:translate(0)}17%{transform:translate(-6px,2px);filter:invert(1)}33%{transform:translate(5px,-3px)}50%{transform:translate(-3px,1px);filter:invert(1)}67%{transform:translate(4px,2px)}100%{transform:none;filter:none}}
+.node.fx-trap .burst{border-color:var(--ink);animation:burst .7s var(--ease-out)}
+.node.fx-trap .plug{animation:glitch .6s steps(6)}
+
+/* ===== clock column ===== */
+.clock{grid-area:clock;position:relative;padding:clamp(18px,2.4vw,32px);display:flex;flex-direction:column;gap:13px;min-width:0}
+.timer{display:block;font:800 clamp(5rem,min(11.5vw,21vh),11rem)/.8 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--green);margin:2px 0 0}
+.timer .colon{display:inline-block;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.18}}
+.timer.frozen{color:var(--ink)}
+.timer.frozen .colon{animation:none}
+.timer.shake{animation:shake .42s var(--ease-out)}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.tally{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;margin:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.tally div{padding:10px 18px 10px 0;margin-right:18px;border-right:1px solid var(--rule)}
+.tally div:last-child{border-right:0;margin-right:0}
+.tally dt{font:700 .68rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.tally dd{margin:0;font:700 1.3rem/1 var(--mono);font-variant-numeric:tabular-nums}
+.tally dd.hot::after{content:"";display:block;height:2px;margin-top:6px;background:var(--ink)}
+.directive{margin:4px 0 0;font:800 clamp(1.6rem,2.6vw,2.3rem)/1.02 var(--display);text-transform:uppercase;max-width:20ch;text-wrap:balance}
+.directive.live{color:var(--purple)}
+.subdirective{margin:0;color:var(--ink-2);font-size:1.05rem;max-width:40ch;min-height:1.45em}
+.report{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;margin:0;border:1px solid var(--ink)}
+.report div{padding:9px 14px;border-right:1px solid var(--rule-strong);border-bottom:1px solid var(--rule-strong)}
+.report div:nth-child(3n){border-right:0}
+.report div:nth-child(n+4){border-bottom:0}
+.report dt{font:700 .68rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin-bottom:6px}
+.report dd{margin:0;font:700 1.3rem/1 var(--mono);font-variant-numeric:tabular-nums}
+.report .fin{background:var(--ink)}
+.report .fin dt,.report .fin dd{color:#040705}
+.clockops{margin-top:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:6px}
+.short{display:flex;align-items:center;gap:9px;margin-left:auto;font:700 .72rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer}
+.short input{appearance:none;width:18px;height:18px;border:1px solid var(--rule-strong);margin:0;display:grid;place-items:center;cursor:pointer}
+.short input:checked{background:var(--green);border-color:var(--green)}
+.short input:checked::after{content:"";width:8px;height:4px;border-left:2px solid #02130a;border-bottom:2px solid #02130a;transform:translateY(-1px) rotate(-45deg)}
+.short input:disabled{opacity:.4;cursor:not-allowed}
+.startwhy{margin:0;font:700 .78rem/1.4 var(--mono);color:var(--ink);letter-spacing:.02em}
+.startwhy:empty{display:none}
+
+.slab{position:fixed;left:50%;top:22px;z-index:80;transform:translateX(-50%);background:var(--ink);color:#040705;font:800 clamp(2.4rem,5vw,4rem)/1 var(--display);text-transform:uppercase;padding:8px 22px 7px;pointer-events:none;clip-path:inset(0 100% 0 0);opacity:0;text-align:center;box-shadow:0 20px 50px -10px #000}
+.slab small{display:block;font:700 .74rem/1.2 var(--mono);letter-spacing:.12em}
+.slab.go{animation:slab 1.6s var(--ease-out)}
+@keyframes slab{0%{clip-path:inset(0 100% 0 0);opacity:1}14%{clip-path:inset(0 0 0 0);opacity:1}80%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 100%);opacity:1}}
+
+/* ===== stage keys ===== */
+.stages{grid-area:stages;position:relative;padding:14px clamp(18px,2.4vw,32px) 16px;border-right:1px solid var(--rule-strong);min-width:0}
+.stages-head{display:flex;justify-content:space-between;align-items:baseline}
+.stages-head span:last-child{font:700 .72rem/1 var(--mono);letter-spacing:.14em;color:var(--ink-3);text-transform:uppercase}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.kcard{position:relative;border:1px solid var(--rule);padding:10px 12px 11px;display:grid;gap:8px;transition:border-color .3s,background-color .3s;min-width:0}
+.kcard .top{display:flex;justify-content:space-between;align-items:baseline;font:700 .66rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.kcard .top b{font:800 1.5rem/1 var(--display);color:var(--ink-3);letter-spacing:0}
+.kcard .at{font:500 .74rem/1 var(--mono);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.kcard .at b{color:var(--ink)}
+.kcard.live,.kcard.key-wait{border-color:var(--purple);background:linear-gradient(180deg,var(--purple-deep),transparent)}
+.kcard.live .top,.kcard.live .top b,.kcard.key-wait .top,.kcard.key-wait .top b{color:var(--purple)}
+.kcard.cleared{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.kcard.cleared .top,.kcard.cleared .top b{color:var(--c)}
+.kcard.void{opacity:.35}
+
+.bar{position:relative;display:block;height:1.9rem;width:100%;max-width:9rem;overflow:hidden}
+.bar .word{position:absolute;inset:0;display:flex;align-items:center;font:700 1.4rem/1 var(--mono);letter-spacing:.2em;white-space:nowrap}
+.bar .ink{position:absolute;inset:0;background:var(--bar)}
+.bar .edge{position:absolute;top:-3px;bottom:-3px;width:3px;left:-6px;background:var(--green-hi);box-shadow:0 0 14px 3px rgba(74,240,140,.75);opacity:0}
+.bar.lift .ink{animation:lift .95s var(--ease-out) forwards}
+.bar.lift .edge{animation:edge .95s var(--ease-out) forwards}
+@keyframes lift{to{clip-path:inset(0 0 0 100%)}}
+@keyframes edge{0%{left:-6px;opacity:1}90%{opacity:1}100%{left:100%;opacity:0}}
+.bar.open .ink,.bar.open .edge{display:none}
+.kcard.void .bar .ink{background:repeating-linear-gradient(135deg,var(--rule-strong) 0 1px,transparent 1px 7px)}
+
+.final{position:relative;margin-top:12px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px}
+.final .bar{height:clamp(3rem,5.4vw,4.2rem);max-width:none}
+.final .bar .ink{background:#c9d6cc}
+.final .bar .word{font:800 clamp(2.6rem,5vw,3.8rem)/1 var(--display);letter-spacing:.3em;color:var(--green-hi)}
+.stamp{position:absolute;right:6px;top:-30px;z-index:6;transform:rotate(-8deg);border:4px double var(--green);color:var(--green);padding:7px 14px 5px;font:800 clamp(1.5rem,2.6vw,2.2rem)/.9 var(--display);text-transform:uppercase;text-align:center;background:#06100a;pointer-events:none;opacity:0}
+.stamp small{display:block;font:700 .7rem/1.3 var(--mono);letter-spacing:.14em;margin-top:5px}
+.stamp.called{border-color:var(--ink);color:var(--ink)}
+.stamp.show{animation:stamp .55s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes stamp{0%{opacity:0;transform:rotate(-8deg) scale(1.9)}60%{opacity:1}100%{opacity:1;transform:rotate(-8deg) scale(1)}}
+
+/* log */
+.logbox{grid-area:log;padding:12px clamp(18px,2.4vw,32px) 14px;border-top:1px solid var(--rule-strong);min-width:0}
+.logbox summary{cursor:pointer;font:700 .72rem/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);list-style:none;display:flex;align-items:center;gap:8px}
+.logbox summary::-webkit-details-marker{display:none}
+.logbox summary svg{width:12px;height:12px;stroke:var(--green);fill:none;stroke-width:2;transition:transform .2s var(--ease-out)}
+.logbox[open] summary svg{transform:rotate(90deg)}
+.logbox ol{list-style:none;margin:10px 0 0;padding:0;max-height:150px;overflow:auto;font:400 .74rem/1.55 var(--mono);color:var(--ink-2)}
+.logbox li span{color:var(--ink-3);margin-right:10px}
+
+/* ===== key pop-up ===== */
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(2,5,3,.82);opacity:0;pointer-events:none;transition:opacity .22s var(--ease-out)}
+.modal::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(74,240,140,.035) 3px 4px);pointer-events:none}
+.modal.open{opacity:1;pointer-events:auto}
+.mpanel{position:relative;width:min(760px,100%);background:#070d09;border:1px solid var(--purple);box-shadow:0 0 0 6px rgba(184,141,255,.07),0 40px 90px -20px #000;padding:clamp(20px,3.2vw,34px);transform:translateY(16px) scale(.97);transition:transform .35s var(--ease-out),border-color .25s}
+.modal.open .mpanel{transform:none}
+.mpanel::before,.mpanel::after{content:"";position:absolute;width:22px;height:22px;border:3px solid var(--purple);transition:border-color .25s}
+.mpanel::before{left:-4px;top:-4px;border-right:0;border-bottom:0}
+.mpanel::after{right:-4px;bottom:-4px;border-left:0;border-top:0}
+.mkicker{display:flex;justify-content:space-between;gap:12px;font:700 .74rem/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--purple)}
+.mkicker span:first-child::before{content:"";display:inline-block;width:8px;height:8px;background:var(--purple);margin-right:9px;vertical-align:0;animation:blinkSoft 1s steps(2) infinite}
+.mtitle{margin:12px 0 18px;font:800 clamp(2.2rem,5vw,3.6rem)/.92 var(--display);text-transform:uppercase}
+.mtitle span{color:var(--purple)}
+.cells{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.4vw,12px)}
+.cell{height:clamp(68px,11vw,104px);border:2px solid var(--rule-strong);background:#050a07;display:grid;place-items:center;font:800 clamp(2.4rem,6.4vw,4.4rem)/1 var(--mono);position:relative;transition:border-color .15s,background-color .2s,color .2s,transform .2s var(--ease-out)}
+.cell.filled{border-color:var(--ink-2)}
+.cell.cur{border-color:var(--purple)}
+.cell.cur::after{content:"";position:absolute;left:22%;right:22%;bottom:12px;height:4px;background:var(--purple);animation:blink 1s steps(1) infinite}
+#keyInput{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;font-size:16px;cursor:text;caret-color:transparent}
+.mhint{margin:14px 0 0;font:500 .8rem/1.4 var(--mono);color:var(--ink-2);letter-spacing:.03em}
+.mhint kbd{font:700 .74rem/1 var(--mono);border:1px solid var(--rule-strong);padding:3px 6px;color:var(--ink)}
+.mfeed{margin:10px 0 0;min-height:1.5em;font:800 1.35rem/1.1 var(--display);text-transform:uppercase;color:var(--ink)}
+.mfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.mfoot .btn.primary{padding:14px 22px;font-size:.9rem}
+.modal.wrong .mpanel{animation:shake .42s var(--ease-out)}
+.modal.wrong .cell{border-color:var(--ink);background:rgba(238,244,239,.1)}
+.modal.granted .mpanel,.modal.granted .mpanel::before,.modal.granted .mpanel::after{border-color:var(--c)}
+.modal.granted .mpanel{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 18%,transparent),0 0 60px color-mix(in srgb,var(--c) 35%,transparent)}
+.modal.granted .cell{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,#050a07);color:var(--c);transform:translateY(-4px);transition-delay:calc(var(--i) * 70ms)}
+.modal.granted .cell.cur::after,.modal.trapped .cell.cur::after{display:none}
+.modal.granted .mfeed,.modal.granted .mkicker{color:var(--c)}
+.modal.trapped .mpanel,.modal.trapped .mpanel::before,.modal.trapped .mpanel::after{border-color:var(--ink)}
+.modal.trapped .mpanel{animation:glitch .6s steps(6)}
+.modal.trapped .cell{border-color:var(--ink);background:rgba(238,244,239,.12);color:var(--ink-3);text-decoration:line-through}
+.modal.trapped .mkicker{color:var(--ink)}
+
+/* ===== firmware upload (coordinator setup; green, never purple) ===== */
+.btn.attn{border-color:var(--ink);color:var(--ink)}
+.modal.fw{z-index:60}
+.modal.fw .mpanel,.modal.fw .mpanel::before,.modal.fw .mpanel::after{border-color:var(--green)}
+.modal.fw .mpanel{box-shadow:0 0 0 6px rgba(74,240,140,.06),0 40px 90px -20px #000;max-height:calc(100vh - 32px);overflow:auto}
+.modal.fw .mkicker,.modal.fw .mtitle span{color:var(--green)}
+.modal.fw .mkicker span:first-child::before{background:var(--green)}
+.fwnote{margin:0;color:var(--ink-2);font:500 .82rem/1.45 var(--mono);letter-spacing:.02em}
+.fwrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.fwopt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--rule-strong);padding:12px 14px;cursor:pointer;min-width:0}
+.fwopt:has(input:checked){border-color:var(--green);background:var(--green-deep)}
+.fwopt input{accent-color:var(--green);margin:3px 0 0;flex:none}
+.fwopt b{display:block;font:800 1.2rem/1.05 var(--display);text-transform:uppercase}
+.fwopt small{display:block;margin-top:5px;font:500 .74rem/1.35 var(--mono);color:var(--ink-2);overflow-wrap:anywhere}
+.fwboot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font:700 .72rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.fwboot select{background:var(--sheet-2);color:var(--ink);border:1px solid var(--rule-strong);padding:9px 10px;font:500 .82rem/1 var(--mono);letter-spacing:0;text-transform:none;max-width:100%}
+.fwprog{margin-top:16px;height:8px;border:1px solid var(--rule-strong);background:#050a07}
+.fwprog i{display:block;height:100%;width:0;background:var(--green);box-shadow:0 0 12px rgba(74,240,140,.6);transition:width .15s linear}
+.fwprog.fail i{background:var(--ink);box-shadow:none}
+#fwStatus{font-size:1.15rem;min-height:2.3em}
+@media (max-width:560px){.fwrow{grid-template-columns:1fr}}
+
+@media (min-width:961px) and (max-height:860px){
+  .head{padding-top:12px;padding-bottom:10px}
+  .ident h1{font-size:clamp(2.1rem,3.8vw,3.1rem)}
+  .pick{padding-top:7px;padding-bottom:7px}
+  .map{padding-top:12px}
+  .nodes{min-height:240px}
+  .light{width:62px;height:62px}
+  .clock{gap:9px;padding-top:16px;padding-bottom:16px}
+  .stages{padding-top:10px;padding-bottom:12px}
+}
+@media (max-width:960px){
+  .file{grid-template-columns:1fr;grid-template-areas:"head" "pick" "banner" "clock" "map" "stages" "log"}
+  .map,.stages{border-right:0}
+  .clock{border-bottom:1px solid var(--rule-strong)}
+  .head{grid-template-columns:1fr;align-items:start}
+  .link,.ops{justify-self:start;justify-content:flex-start}
+}
+@media (max-width:560px){
+  .tally{grid-template-columns:repeat(2,auto)}
+  .tally div:nth-child(2){border-right:0}
+  .light{width:50px;height:50px}
+  .light .core-dot{width:22px;height:22px}
+  .node[data-state="cut-ok"] .core-dot::after{left:4px;top:4px;width:12px;height:7px}
+  .node[data-state="cut-bad"] .core-dot::before,.node[data-state="cut-bad"] .core-dot::after{top:9px}
+  .node .nstat{font-size:.56rem;letter-spacing:.06em}
+  .core{flex-wrap:wrap}
+  .keys{grid-template-columns:1fr}
+  .final{grid-template-columns:1fr}
+  .short{margin-left:0}
+}
+</style>
+</head>
+<body>
+<canvas id="traffic" aria-hidden="true"></canvas>
+<main class="file" id="file">
+  <i class="cross tl"></i><i class="cross tr"></i><i class="cross bl"></i><i class="cross br"></i>
+
+  <header class="head">
+    <div class="ident">
+      <h1>Cyber <span>Breach</span></h1>
+      <p>Case CB-03 · Intrusion response · STEMQUEST round 03 · <b id="teamTag">No manual picked</b></p>
+    </div>
+    <div class="link"><span class="lamp" id="lamp"></span><span id="linkText">No board linked</span></div>
+    <div class="ops">
+      <button class="btn" id="connect" type="button">Connect board</button>
+      <button class="btn ghost" id="demo" type="button">Demo</button>
+      <button class="btn ghost" id="fwOpen" type="button" aria-haspopup="dialog">Firmware</button>
+      <button class="btn ghost" id="sound" type="button" aria-pressed="true">Sound on</button>
+      <button class="btn ghost" id="reset" type="button" disabled>Reset</button>
+    </div>
+  </header>
+
+  <div class="pick" role="group" aria-labelledby="pickLabel">
+    <span class="field-label" id="pickLabel">Team manual</span>
+    <div class="manuals" id="manuals"></div>
+    <span class="hint" id="pickHint">Pick the number printed on this team’s manual.</span>
+  </div>
+
+  <div class="banner hidden" id="banner" role="alert">
+    <div>Board link lost · clock frozen</div>
+    <span>Plug the USB back in, then press Reconnect board. The round resumes where it stopped.</span>
+  </div>
+
+  <section class="map" aria-labelledby="coreTitle">
+    <div class="core" id="core">
+      <h2 id="coreTitle">Intruder core<small id="coreSub">3 live lines feeding the attack</small></h2>
+      <div class="access"><div class="shields"><i class="seg" id="seg0"></i><i class="seg" id="seg1"></i><i class="seg" id="seg2"></i></div><b id="accessPct">100%</b></div>
+    </div>
+    <div class="nodes" id="nodes"></div>
+  </section>
+
+  <section class="clock" aria-labelledby="clockLabel">
+    <span class="field-label" id="clockLabel">Breach clock · penalties included</span>
+    <output class="timer" id="timer" aria-live="off">00<span class="colon">:</span>00</output>
+    <dl class="tally">
+      <div><dt>Elapsed</dt><dd id="tElapsed">00:00</dd></div>
+      <div><dt>Penalty</dt><dd id="tPenalty">+00:00</dd></div>
+      <div><dt>Wrong lines</dt><dd id="tWires">0</dd></div>
+      <div><dt>Wrong keys</dt><dd id="tKeys">0</dd></div>
+    </dl>
+    <p class="directive" id="directive" aria-live="polite">Pick the team manual.</p>
+    <p class="subdirective" id="subdirective">Then connect the board, or open the demo.</p>
+    <dl class="report hidden" id="report" aria-label="Scoresheet line">
+      <div><dt>Stage 1</dt><dd id="rL1">--:--</dd></div>
+      <div><dt>Stage 2</dt><dd id="rL2">--:--</dd></div>
+      <div><dt>Stage 3</dt><dd id="rL3">--:--</dd></div>
+      <div><dt>Wrong lines</dt><dd id="rW">0</dd></div>
+      <div><dt>Wrong keys</dt><dd id="rK">0</dd></div>
+      <div class="fin"><dt>Final time</dt><dd id="rF">--:--</dd></div>
+    </dl>
+    <div class="clockops">
+      <button class="btn primary" id="start" type="button" disabled>Start clock</button>
+      <button class="btn whistle hidden" id="whistle" type="button">Stop at whistle</button>
+      <label class="short"><input type="checkbox" id="shortGame"> Short game · 2 stages</label>
+    </div>
+    <p class="startwhy" id="startWhy" aria-live="polite"></p>
+  </section>
+
+  <section class="stages" aria-labelledby="stagesTitle">
+    <div class="stages-head"><span class="field-label" id="stagesTitle">Breach keys</span><span id="stageCount">0 of 3 cleared</span></div>
+    <div class="keys" id="keys"></div>
+    <div class="final">
+      <span class="field-label">Final<br>code</span>
+      <span class="bar" id="finalBar"><span class="word" id="finalWord"></span><span class="ink"></span><span class="edge"></span></span>
+      <div class="stamp" id="stamp" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <details class="logbox">
+    <summary><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg>Transmission log</summary>
+    <ol id="log"></ol>
+  </details>
+</main>
+
+<div class="slab" id="slab" aria-hidden="true">+30 s<small id="slabWhy">penalty</small></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <form class="mpanel" id="mform" autocomplete="off">
+    <div class="mkicker"><span id="mLine">Line severed</span><span id="mStage">Stage 1 of 3</span></div>
+    <h2 class="mtitle" id="mTitle">Enter <span>breach key</span></h2>
+    <div class="cells" id="cells">
+      <div class="cell" style="--i:0"></div><div class="cell" style="--i:1"></div><div class="cell" style="--i:2"></div><div class="cell" style="--i:3"></div><div class="cell" style="--i:4"></div>
+      <input id="keyInput" maxlength="5" spellcheck="false" autocapitalize="characters" aria-label="Breach key, 5 letters" aria-describedby="mHint mFeed">
+    </div>
+    <p class="mhint" id="mHint">Type the 5-letter word from your manual for this step. <kbd>Backspace</kbd> fixes a letter. Nothing counts until you press <kbd>Enter</kbd>.</p>
+    <p class="mfeed" id="mFeed" aria-live="assertive"></p>
+    <div class="mfoot">
+      <button class="btn primary" id="transmit" type="submit">Transmit · Enter</button>
+      <button class="btn ghost" id="mWhistle" type="button">Coordinator: stop at whistle</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal fw" id="fwModal" role="dialog" aria-modal="true" aria-labelledby="fwTitle" aria-hidden="true">
+  <div class="mpanel">
+    <div class="mkicker"><span>Coordinator · board setup</span><span id="fwBoardVer"></span></div>
+    <h2 class="mtitle" id="fwTitle">Upload <span>firmware</span></h2>
+    <p class="fwnote">Writes the Cyber Breach sketch onto the Arduino Uno over its USB cable (a Nano works too). Nothing to install: this page in Chrome or Edge is enough. Close the Arduino IDE first. It takes about 10 seconds. Do it before a round, never during one.</p>
+    <div class="fwrow" role="radiogroup" aria-label="Firmware to upload">
+      <label class="fwopt"><input type="radio" name="fwsrc" value="bundled" id="fwSrcBundled" checked><span><b>Bundled firmware</b><small id="fwBundledInfo">Loading…</small></span></label>
+      <label class="fwopt"><input type="radio" name="fwsrc" value="file" id="fwSrcFile"><span><b>A .hex file</b><small id="fwFileInfo">Pick a .hex exported from the Arduino IDE (Sketch › Export compiled binary).</small></span></label>
+    </div>
+    <input type="file" id="fwFile" accept=".hex,.ihex" hidden>
+    <label class="fwboot">Bootloader
+      <select id="fwBaud">
+        <option value="auto">Auto · Uno, then old Nano</option>
+        <option value="115200">Uno / new Nano · 115200 baud</option>
+        <option value="57600">Old Nano bootloader · 57600 baud</option>
+      </select>
+    </label>
+    <div class="fwprog" id="fwProg"><i id="fwBar"></i></div>
+    <p class="mfeed" id="fwStatus" aria-live="polite"></p>
+    <div class="mfoot">
+      <button class="btn primary" id="fwGo" type="button">Pick board &amp; upload</button>
+      <button class="btn ghost" id="fwClose" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="teams.js"></script>
+<script src="firmware/firmware.js"></script>
+<script>
+/* Team manuals (order, words, final code) live in teams.js. */
+const PENALTY_S = 30;
+let team = null;                                   // the TEAMS entry the coordinator picked
+const keys = () => team ? team.keys : ['?????', '?????', '?????'];
+
+const $ = id => document.getElementById(id);
+const S = {
+  link: 'none',          // none | demo | board
+  mode: 'idle',          // idle | ready | starting | running | paused | stopped | finished
+  order: [], stages: 3, accepted: 0, waiting: false, resolving: false,
+  queue: [],             // pulled lines waiting for a key: {pin, kind: ok|trap, stage}
+  killStage: {},         // pin -> stage index, for its colour
+  cut: {},               // pin -> pending | ok | bad | out
+  plugged: {},           // pin -> true/false, from the board's WIRES line
+  clearTimes: [null, null, null],
+  wireErr: 0, keyErr: 0, penalty: 0,
+  elapsedMs: 0, startedAt: 0,
+  pendingAck: 0, ackTimer: null,
+  fw: null,              // firmware version the linked board reported (1 = old sketch without FW:)
+  flashing: false,
+};
+let port = null, reader = null, writer = null, rxBuffer = '', readLoopDone = null;
+const FW_BUNDLED = typeof FIRMWARE !== 'undefined' ? FIRMWARE : null;
+
+/* ---------- time ---------- */
+const elapsedSec = () => Math.floor((S.elapsedMs + (S.mode === 'running' ? Date.now() - S.startedAt : 0)) / 1000);
+const clock = () => elapsedSec() + S.penalty;
+const fmt = n => { n = Math.max(0, n | 0); return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); };
+function freeze() { if (S.mode === 'running') { S.elapsedMs += Date.now() - S.startedAt; S.startedAt = Date.now(); } }
+
+/* ---------- sound (screen side; the board has its own buzzer) ---------- */
+const sfx = (() => {
+  let ac = null, on = true;
+  const tone = (f, at, dur, type = 'square', g = .04, f2) => {
+    if (!on) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur);
+    } catch (_) {}
+  };
+  return {
+    toggle() { on = !on; return on; },
+    cut() { tone(220, 0, .18, 'sawtooth', .05, 1400); tone(1600, .14, .08, 'square', .03); },
+    // Same tunes as the board's buzzer (trigger_controller.ino).
+    key() { tone(2093, 0, .03, 'square', .025); },
+    grant() {                                    // a rising note per letter, then the reward chime
+      [1047, 1175, 1319, 1397, 1568].forEach((f, i) => tone(f, i * .07, .08, 'triangle', .07));
+      tone(2093, .41, .12, 'triangle', .08); tone(2637, .53, .3, 'triangle', .08);
+    },
+    trap() { [392, 262, 131].forEach((f, i) => tone(f, i * .18, i === 2 ? .42 : .13, 'sawtooth', .07)); },
+    wrong() { tone(196, 0, .15, 'sawtooth', .07); tone(196, .23, .26, 'sawtooth', .07); },
+    final() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .12, .3, 'triangle', .07)); },
+  };
+})();
+
+/* ---------- log / messages ---------- */
+function log(text) {
+  const li = document.createElement('li');
+  const t = document.createElement('span'); t.textContent = new Date().toLocaleTimeString();
+  li.append(t, text); $('log').prepend(li);
+}
+function say(main, sub = '', live = false) {
+  $('directive').textContent = main; $('directive').classList.toggle('live', live);
+  $('subdirective').textContent = sub;
+}
+
+/* ---------- build ---------- */
+function buildNodes() {
+  const box = $('nodes'); box.replaceChildren();
+  for (const pin of WIRE_PINS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'node'; b.id = 'node' + pin; b.dataset.pin = pin;
+    const sparks = Array.from({length: 8}, (_, i) => `<i class="spk" style="--a:${i * 45 + 22}deg"></i>`).join('');
+    b.innerHTML = `<span class="wire"></span><span class="light"><span class="ring"></span><span class="ring2"></span><span class="burst"></span>${sparks}<span class="core-dot"></span></span><b class="plug">D${pin}</b><span class="nstat" id="nstat${pin}"></span>`;
+    b.addEventListener('click', () => demoPull(pin));
+    box.append(b);
+  }
+}
+function buildKeys() {
+  const box = $('keys'); box.replaceChildren();
+  for (let i = 0; i < 3; i++) {
+    const c = document.createElement('div'); c.className = 'kcard'; c.id = 'kc' + i;
+    c.innerHTML = `<div class="top"><b>0${i + 1}</b><span id="kline${i}"></span></div>
+      <span class="bar" id="bar${i}"><span class="word" id="word${i}"></span><span class="ink"></span><span class="edge"></span></span>
+      <span class="at" id="at${i}"></span>`;
+    box.append(c);
+  }
+  $('finalBar').classList.remove('lift', 'open'); $('finalWord').textContent = '';
+}
+
+/* ---------- render ---------- */
+function paintTimer() {
+  const mm = fmt(clock()).split(':');
+  $('timer').innerHTML = mm[0] + '<span class="colon">:</span>' + mm[1];
+  $('timer').classList.toggle('frozen', ['finished', 'stopped', 'paused'].includes(S.mode));
+  $('tElapsed').textContent = fmt(elapsedSec());
+  $('tPenalty').textContent = '+' + fmt(S.penalty);
+  $('tPenalty').classList.toggle('hot', S.penalty > 0);
+}
+
+function nodeState(pin) {
+  const c = S.cut[pin], inRound = ['running', 'paused'].includes(S.mode);
+  if (c === 'pending') return 'cut-wait';
+  if (c) return 'cut-' + c;
+  if (S.link === 'board' && S.plugged[pin] === false) return 'unplugged';
+  if (inRound) return 'live';
+  if (S.mode === 'finished') return 'dead';
+  if (S.link === 'none') return 'offline';
+  return 'armed';
+}
+const NODE_TEXT = {dead: 'Dead line', live: 'Live · data in', armed: 'Armed', offline: 'No link', unplugged: 'Not plugged in',
+  'cut-wait': 'Cut · key needed', 'cut-ok': 'Killed', 'cut-bad': 'Out of order · +30 s', 'cut-out': 'Out · unseen'};
+
+function paintNodes() {
+  const demoLive = S.link === 'demo' && S.mode === 'running';
+  for (const pin of WIRE_PINS) {
+    const el = $('node' + pin), st = nodeState(pin);
+    el.dataset.state = st;
+    const k = S.killStage[pin];
+    if (k !== undefined) el.style.setProperty('--c', STAGE_COLORS[k]); else el.style.removeProperty('--c');
+    $('nstat' + pin).textContent = st === 'cut-ok' ? `Killed · stage ${k + 1}` : NODE_TEXT[st];
+    const can = demoLive && !S.cut[pin];
+    el.disabled = !can; el.classList.toggle('clickable', can);
+    el.setAttribute('aria-label', `Line D${pin}: ${$('nstat' + pin).textContent}${can ? ', click to pull' : ''}`);
+  }
+}
+
+function paintCore() {
+  for (let i = 0; i < 3; i++) { const g = $('seg' + i); g.style.setProperty('--c', STAGE_COLORS[i]); g.dataset.state = i >= S.stages ? 'void' : i < S.accepted ? 'down' : 'up'; }
+  const pct = Math.round(100 * (S.stages - S.accepted) / S.stages);
+  $('accessPct').textContent = pct + '%';
+  const done = S.mode === 'finished';
+  $('core').classList.toggle('locked', done);
+  $('coreTitle').firstChild.textContent = done ? 'Intruder locked out' : 'Intruder core';
+  const live = WIRE_PINS.filter(p => !S.cut[p]).length;
+  $('coreSub').textContent = done ? 'all attack lines dead' : `${live} live line${live === 1 ? '' : 's'} · intruder access`;
+}
+
+function kState(i) {
+  if (i >= S.stages) return 'void';
+  if (i < S.accepted) return 'cleared';
+  if (i === S.accepted && ['running', 'paused'].includes(S.mode)) return 'live';   // never hint whether a cut line was right
+  return 'sealed';
+}
+const K_TEXT = {void: 'Not played', cleared: 'Cleared', live: 'In play', sealed: 'Sealed'};
+function paintKeys() {
+  for (let i = 0; i < 3; i++) {
+    const st = kState(i);
+    $('kc' + i).className = 'kcard ' + st;
+    $('kc' + i).style.setProperty('--c', STAGE_COLORS[i]);
+    $('kline' + i).textContent = st === 'cleared' ? `Line D${S.order[i]}` : K_TEXT[st];
+    const t = S.clearTimes[i];
+    $('at' + i).innerHTML = t === null ? (st === 'void' ? 'short game' : 'cleared --:--') : 'cleared <b>' + fmt(t) + '</b>';
+    const bar = $('bar' + i);
+    if (st === 'cleared' && !bar.classList.contains('lift')) {
+      $('word' + i).textContent = keys()[i];
+      bar.classList.add('lift');
+      setTimeout(() => bar.classList.add('open'), 1000);
+    }
+  }
+  $('stageCount').textContent = `${S.accepted} of ${S.stages} cleared`;
+}
+
+function orderMatches() { return S.link !== 'board' || (!!team && S.order.join() === team.order.join()); }
+const unplugged = () => S.link === 'board' ? WIRE_PINS.filter(p => S.plugged[p] === false) : [];
+
+function paintPick() {
+  const h = $('pickHint');
+  const bad = S.link === 'board' && team && !orderMatches() && ['idle', 'ready'].includes(S.mode);
+  h.classList.toggle('warn', !team || bad);
+  h.textContent = !team ? 'Pick the number printed on this team’s manual.'
+    : bad ? `Sending manual ${team.manual} to the board…`
+    : S.link === 'board' ? `Board loaded with manual ${team.manual}.` : `Manual ${team.manual} selected.`;
+  document.querySelectorAll('.mbtn').forEach(b => {
+    b.setAttribute('aria-pressed', String(!!team && team.manual === +b.dataset.m));
+    b.disabled = !['idle', 'ready', 'stopped', 'finished'].includes(S.mode);
+  });
+  $('teamTag').textContent = team ? 'Manual ' + team.manual : 'No manual picked';
+}
+
+function paintControls() {
+  const m = S.mode, idleish = m === 'idle' || m === 'ready';
+  $('start').disabled = m !== 'ready' || !team || !orderMatches() || unplugged().length > 0;
+  // Say why Start is locked, right under it.
+  const out = unplugged();
+  $('startWhy').textContent = !['idle', 'ready', 'starting'].includes(m) ? ''
+    : S.link === 'none' ? 'Start unlocks after Connect board (or Demo).'
+    : !team ? 'Start unlocks after you pick the team manual.'
+    : m === 'starting' ? 'Starting… waiting for the board.'
+    : m === 'idle' || !orderMatches() ? 'Start unlocks when the board confirms the manual…'
+    : out.length ? `Start is locked: the board reads ${out.map(n => 'D' + n).join(', ')} as pulled out. Push ${out.length > 1 ? 'those wires' : 'that wire'} into the GND rail, and check the rail is wired to the Uno's GND pin.`
+    : '';
+  $('start').classList.toggle('hidden', !['idle', 'ready', 'starting'].includes(m));
+  $('whistle').classList.toggle('hidden', !(m === 'running' || m === 'paused'));
+  $('shortGame').disabled = !idleish;
+  $('reset').disabled = S.link === 'none' && m === 'idle';
+  $('demo').disabled = S.link === 'board' || !idleish || S.flashing;
+  $('connect').disabled = S.link === 'board' || S.link === 'demo' && !idleish || S.flashing;
+  $('connect').textContent = m === 'paused' ? 'Reconnect board' : 'Connect board';
+  $('fwOpen').disabled = !idleish || S.flashing;
+  const oldFw = S.link === 'board' && S.fw !== null && FW_BUNDLED && S.fw < FW_BUNDLED.version;
+  $('fwOpen').classList.toggle('attn', !!oldFw);
+  $('fwOpen').textContent = oldFw ? 'Update firmware' : 'Firmware';
+  $('fwOpen').title = oldFw ? `The board runs firmware v${S.fw}; this folder carries v${FW_BUNDLED.version}.` : 'Upload the board sketch from this page';
+  $('banner').classList.toggle('hidden', m !== 'paused');
+  $('lamp').className = 'lamp' + (m === 'paused' ? ' lost' : S.link !== 'none' ? ' on' : '');
+  $('linkText').textContent = m === 'paused' ? 'Link lost' : S.link === 'board' ? 'Board linked' + (S.fw ? ' · fw v' + S.fw : '') : S.link === 'demo' ? 'Demo · no board' : 'No board linked';
+}
+
+let shownItem = null;
+function paintModal() {
+  const item = S.queue[0];
+  const show = (S.mode === 'running' && !!item) || S.resolving;
+  const md = $('modal');
+  md.classList.toggle('open', show);
+  md.setAttribute('aria-hidden', String(!show));
+  if (show && item && !S.resolving) {
+    $('mLine').textContent = `Line D${item.pin} cut`;
+    $('mStage').textContent = `Stage ${S.accepted + 1} of ${S.stages}` + (S.queue.length > 1 ? ` · ${S.queue.length - 1} more cut` : '');
+  }
+  $('transmit').disabled = !!S.pendingAck || S.resolving;
+  $('keyInput').disabled = !show || S.resolving;
+  if (show && !S.resolving && item !== shownItem) {
+    $('keyInput').value = ''; typedLen = 0; $('mFeed').textContent = ''; paintCells();
+    setTimeout(() => $('keyInput').focus(), 60);
+  }
+  shownItem = show ? item || shownItem : null;
+}
+function paintCells() {
+  const v = $('keyInput').value;
+  document.querySelectorAll('.cell').forEach((c, i) => {
+    c.textContent = v[i] || '';
+    c.classList.toggle('filled', i < v.length);
+    c.classList.toggle('cur', i === Math.min(v.length, KEY_LEN - 1) && v.length < KEY_LEN);
+  });
+}
+
+function paintReport() {
+  const show = S.mode === 'finished' || S.mode === 'stopped';
+  $('report').classList.toggle('hidden', !show);
+  if (!show) return;
+  for (let i = 0; i < 3; i++) $('rL' + (i + 1)).textContent = i >= S.stages ? 'n/a' : S.clearTimes[i] === null ? '--:--' : fmt(S.clearTimes[i]);
+  $('rW').textContent = S.wireErr; $('rK').textContent = S.keyErr; $('rF').textContent = fmt(clock());
+}
+
+function render() {
+  $('file').classList.toggle('at-rest', S.mode === 'finished' || S.mode === 'stopped');
+  paintPick(); paintTimer(); paintNodes(); paintCore(); paintKeys(); paintControls(); paintModal(); paintReport();
+}
+
+/* ---------- moments ---------- */
+function nodeFx(pin, kind) {
+  const el = $('node' + pin); if (!el) return;
+  el.classList.remove('fx-sever', 'fx-trap', 'fx-kill'); void el.offsetWidth; el.classList.add('fx-' + kind);
+  setTimeout(() => el.classList.remove('fx-' + kind), 1100);
+}
+function segFx(i) {
+  const s = $('seg' + i); s.classList.remove('fx-break'); void s.offsetWidth; s.classList.add('fx-break');
+  setTimeout(() => s.classList.remove('fx-break'), 900);
+}
+function penaltyMoment(why, kind) {
+  const slab = $('slab'); $('slabWhy').textContent = why;
+  slab.classList.remove('go'); void slab.offsetWidth; slab.classList.add('go');
+  const t = $('timer'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
+  traffic.alarm = performance.now();
+  if (kind === 'wire') { sfx.trap(); boardSound('TRAP'); } else { sfx.wrong(); boardSound('WRONG'); }
+}
+function stampMoment(text, sub, called) {
+  const s = $('stamp'); s.className = 'stamp' + (called ? ' called' : '');
+  s.innerHTML = text + '<small>' + sub + '</small>';
+  void s.offsetWidth; s.classList.add('show');
+}
+
+/* ---------- round logic ---------- */
+function resetRound() {
+  clearTimeout(S.ackTimer);
+  Object.assign(S, {accepted: 0, waiting: false, resolving: false, queue: [], killStage: {}, cut: {}, clearTimes: [null, null, null],
+    wireErr: 0, keyErr: 0, penalty: 0, elapsedMs: 0, startedAt: 0, pendingAck: 0, ackTimer: null});
+  $('tWires').textContent = '0'; $('tKeys').textContent = '0';
+  $('stamp').className = 'stamp'; $('keyInput').value = ''; typedLen = 0;
+  $('modal').classList.remove('granted', 'wrong', 'trapped');
+  buildKeys();
+}
+
+function startClock() {
+  S.mode = 'running'; S.startedAt = Date.now(); S.elapsedMs = 0;
+  log(`Clock started · manual ${team.manual} · ${S.stages} stages`);
+  liveDirective(); render();
+}
+
+function liveDirective() {
+  if (S.queue.length) say('Enter the key', 'A line was cut. Type the word from the manual in the pop-up, then press Enter.', true);
+  else say(`Stage ${S.accepted + 1} of ${S.stages} · find the line`, 'Pull the next wire in the manual. Every pull asks for a key; a wire out of order or a wrong key adds 30 seconds.', true);
+}
+
+function addPenalty(kind, why) {
+  if (S.mode !== 'running') return;
+  S.penalty += PENALTY_S;
+  if (kind === 'wire') { S.wireErr++; $('tWires').textContent = S.wireErr; }
+  else { S.keyErr++; $('tKeys').textContent = S.keyErr; }
+  log(`+${PENALTY_S}s · ${why}`);
+  penaltyMoment(why, kind);
+  render();
+  $('subdirective').textContent = `${why}. 30 seconds added.`;
+}
+
+// Every pulled wire opens the key pop-up. Right or trap is only revealed on Enter.
+function lineCut(pin, kind, stage) {
+  if (S.mode !== 'running') return;
+  if (kind === 'ok') S.waiting = true;
+  const prev = S.cut[pin];
+  if (prev === 'pending' || prev === 'bad') {
+    // A wire pulled early (a trap then) is now the stage's line. Nothing was pulled just now,
+    // so no cut moment, and its key pop-up waits behind its own trap pop-up: nothing shows early.
+    log(`Line D${pin} now asks for the stage ${stage} key`);
+    const trap = S.queue.find(q => q.pin === pin && q.kind === 'trap' && !q.then);
+    if (trap) trap.then = {pin, kind, stage};
+    else { S.cut[pin] = 'pending'; S.queue.push({pin, kind, stage}); }
+    liveDirective(); render();
+    return;
+  }
+  S.cut[pin] = 'pending';
+  S.queue.push({pin, kind, stage});
+  log(`Line D${pin} cut at ${fmt(clock())}`);
+  nodeFx(pin, 'sever'); sfx.cut();
+  traffic.pulse = performance.now();
+  liveDirective(); render();
+}
+function registerWire(stage, pin) {
+  if (S.mode !== 'running' || S.waiting || stage !== S.accepted + 1) return;
+  lineCut(pin, 'ok', stage);
+}
+function wrongWire(pin) {
+  if (S.mode !== 'running' || S.cut[pin]) return;
+  lineCut(pin, 'trap', 0);
+}
+
+// Show the result inside the pop-up, then move to the next cut line (or close).
+function resolveItem(cls, msg, after) {
+  S.resolving = true;
+  const md = $('modal'); md.classList.remove('wrong', 'granted', 'trapped'); void md.offsetWidth; md.classList.add(cls);
+  $('mFeed').textContent = msg;
+  render();
+  setTimeout(() => {
+    S.resolving = false; md.classList.remove(cls);
+    const done = S.queue.shift();
+    if (done && done.then && S.mode === 'running') { S.cut[done.pin] = 'pending'; S.queue.push(done.then); }
+    $('keyInput').value = ''; typedLen = 0; paintCells();
+    if (after) after();
+    if (S.mode === 'running') liveDirective();
+    render();
+  }, cls === 'granted' ? 1000 : 1150);
+}
+
+function acceptStage(stage) {
+  if (S.mode !== 'running' || !S.waiting || stage !== S.accepted + 1) return;
+  clearTimeout(S.ackTimer); S.pendingAck = 0;
+  const item = S.queue[0];
+  const pin = item && item.kind === 'ok' ? item.pin : S.order[stage - 1];
+  S.accepted = stage; S.waiting = false; S.clearTimes[stage - 1] = clock();
+  S.cut[pin] = 'ok'; S.killStage[pin] = stage - 1;
+  $('modal').style.setProperty('--c', STAGE_COLORS[stage - 1]);
+  log(`Stage ${stage} key accepted · line D${pin} killed`);
+  sfx.grant(); segFx(stage - 1);
+  const last = S.accepted >= S.stages;
+  if (last) finishRound();
+  render(); nodeFx(pin, 'kill');
+  resolveItem('granted', 'Access line killed');
+  if (!last && S.link === 'demo') demoPromote();     // the board does this right after CODE_ACCEPTED
+}
+
+function finishRound() {
+  freeze(); S.mode = 'finished'; S.queue = [];
+  render();
+  const fb = $('finalBar');
+  $('finalWord').textContent = team.final;
+  setTimeout(() => { fb.classList.add('lift'); sfx.final(); setTimeout(() => fb.classList.add('open'), 1000); }, 1300);
+  setTimeout(() => stampMoment('Breach<br>contained', 'final ' + fmt(clock())), 2100);
+  say('Round complete', 'Judges: photograph this screen and copy the boxed line onto the scoresheet.');
+  log(`BREACH CONTAINED · manual ${team.manual} · final time ${fmt(clock())} · code ${team.final}`);
+}
+
+function hardStop() {
+  if (S.mode !== 'running' && S.mode !== 'paused') return;
+  freeze(); S.mode = 'stopped'; S.waiting = false; S.resolving = false; S.queue = [];
+  clearTimeout(S.ackTimer); S.pendingAck = 0;
+  $('modal').classList.remove('granted', 'wrong', 'trapped');
+  // End the round on the board too, or it keeps running and refuses the next manual.
+  if (S.link === 'board') send('RESET').catch(() => {});
+  render();
+  stampMoment('Time<br>called', fmt(clock()) + ' · ' + S.accepted + '/' + S.stages + ' cleared', true);
+  say(`${S.accepted} of ${S.stages} stages cleared`, 'Time called. Photograph this screen and copy the boxed line onto the scoresheet.');
+  log(`Whistle · ${fmt(clock())} · ${S.accepted}/${S.stages} stages`);
+}
+
+function pauseForLinkLoss(reason) {
+  if (S.mode !== 'running') return;
+  freeze(); S.mode = 'paused'; clearTimeout(S.ackTimer); S.pendingAck = 0;
+  log(`${reason} · clock frozen at ${fmt(clock())}`);
+  say(`Clock frozen at ${fmt(clock())}`, 'The board link dropped. Reconnect it to resume this round.');
+  render();
+}
+
+function submitKey(e) {
+  e.preventDefault();
+  const item = S.queue[0];
+  if (S.mode !== 'running' || !item || S.pendingAck || S.resolving) return;
+  const md = $('modal'), value = $('keyInput').value;
+  if (value.length < KEY_LEN) {
+    $('mFeed').textContent = `${KEY_LEN - value.length} more letter${KEY_LEN - value.length === 1 ? '' : 's'} needed · nothing sent, no penalty`;
+    $('keyInput').focus(); return;
+  }
+  if (item.kind === 'trap') {
+    S.cut[item.pin] = 'bad';
+    nodeFx(item.pin, 'trap');
+    addPenalty('wire', `Line D${item.pin} was out of order`);
+    resolveItem('trapped', `D${item.pin} out of order · +30 s`);
+    return;
+  }
+  const stage = item.stage;
+  if (value !== keys()[stage - 1]) {
+    addPenalty('key', `Wrong key for stage ${stage}`);
+    md.classList.remove('wrong'); void md.offsetWidth; md.classList.add('wrong');
+    setTimeout(() => md.classList.remove('wrong'), 600);
+    $('mFeed').textContent = 'Access denied · +30 s';
+    $('keyInput').value = ''; typedLen = 0; paintCells(); $('keyInput').focus();
+    return;
+  }
+  if (S.link === 'board') {
+    S.pendingAck = stage; paintModal();
+    $('mFeed').textContent = 'Transmitting…';
+    send('ACK:' + stage).catch(() => {});
+    S.ackTimer = setTimeout(() => {
+      S.pendingAck = 0; paintModal();
+      $('mFeed').textContent = 'Board did not confirm. Check the USB, then press Enter again.';
+    }, 2500);
+  } else acceptStage(stage);
+}
+
+/* ---------- demo board (same rules as the sketch) ---------- */
+function demoPull(pin) {
+  if (S.link !== 'demo' || S.mode !== 'running' || S.cut[pin]) return;
+  if (!S.waiting && S.accepted < S.stages && pin === S.order[S.accepted]) return registerWire(S.accepted + 1, pin);
+  wrongWire(pin);
+}
+// The next stage's wire is already out (pulled early, its trap answered or not): ask for its key.
+function demoPromote() {
+  const next = S.order[S.accepted], c = S.cut[next];
+  if (S.mode === 'running' && !S.waiting && S.accepted < S.stages && (c === 'pending' || c === 'bad')) registerWire(S.accepted + 1, next);
+}
+
+/* ---------- serial link ---------- */
+async function send(cmd, quiet = false) {
+  if (!writer) throw Error('Board not connected');
+  await writer.write(new TextEncoder().encode(cmd + '\n'));
+  if (!quiet) log('> ' + cmd);
+}
+
+// Sound effects on the board's buzzer (firmware v5+). Older firmware only knows BUZZ.
+function boardSound(name) {
+  if (S.link !== 'board' || !writer) return;
+  if (S.fw >= 5) send('SND:' + name, name === 'KEY').catch(() => {});
+  else if (name === 'TRAP' || name === 'WRONG') send('BUZZ').catch(() => {});
+}
+
+function handleLine(line) {
+  line = line.trim(); if (!line) return;
+  log('< ' + line);
+  const p = line.split(':');
+  switch (p[0]) {
+    case 'READY': case 'RESET':
+      if (S.mode === 'running') {             // board rebooted under us
+        pauseForLinkLoss('Board restarted');
+        setTimeout(sendResume, 400);
+      } else if (p[0] === 'RESET' && ['idle', 'ready', 'starting'].includes(S.mode)) {
+        resetRound(); S.mode = 'idle'; render();
+      }
+      break;
+    case 'ORDER': {
+      if (!['idle', 'ready', 'starting'].includes(S.mode)) break;   // a round is on screen: keep its order
+      const o = (p[1] || '').split(',').map(Number);
+      if (o.length === 3 && o.every(n => WIRE_PINS.includes(n))) S.order = o;
+      if (team && !orderMatches()) sendTeam();   // board holds another manual: send ours
+      break;
+    }
+    case 'WIRES': {
+      const b = p[1] || '';
+      if (b.length !== WIRE_PINS.length) {      // sketch built for other wiring (e.g. the old D2–D6 board)
+        say('Board firmware doesn’t match this board', `Press Update firmware to load the ${WIRE_PINS.map(n => 'D' + n).join(' / ')} sketch.`);
+        break;
+      }
+      WIRE_PINS.forEach((pin, i) => {
+        S.plugged[pin] = b[i] === '1';
+        if (b[i] === '0' && ['running', 'paused'].includes(S.mode) && !S.cut[pin]) S.cut[pin] = 'out';
+      });
+      if (S.mode === 'ready' && team) {
+        const out = unplugged();
+        if (out.length) say(`Plug in line${out.length > 1 ? 's' : ''} ${out.map(n => 'D' + n).join(', ')}`, 'Every wire must be in before the clock can start.');
+        else say(`Board armed · manual ${team.manual}`, 'All three lines are live. Start the clock on the host signal.');
+      }
+      render();
+      break;
+    }
+    case 'READY_TO_START':
+      if (S.fw === null) { S.fw = 1; log('Board runs firmware without a version (v1). Use Firmware to update it.'); }
+      if (S.mode === 'idle') {
+        S.mode = 'ready';
+        const out = unplugged();
+        if (!team) say('Pick the team manual', 'Click the number printed on this team’s manual. The page sends its wire order to the board.');
+        else if (out.length) say(`Plug in line${out.length > 1 ? 's' : ''} ${out.map(n => 'D' + n).join(', ')}`, 'Every wire must be in before the clock can start.');
+        else say(`Board armed · manual ${team.manual}`, 'All three lines are live. Start the clock on the host signal.');
+        render();
+      }
+      break;
+    case 'FW': S.fw = Number(p[1]) || 1; render(); break;
+    case 'STARTED': if (S.mode === 'starting') startClock(); break;
+    case 'WIRE_OK': registerWire(Number(p[1]), Number(p[2])); break;
+    case 'WRONG_WIRE': wrongWire(Number(p[1])); break;
+    case 'CODE_ACCEPTED': acceptStage(Number(p[1])); break;
+    case 'RESUMED':
+      if (S.mode === 'paused') {
+        S.mode = 'running'; S.startedAt = Date.now();
+        log(`Round resumed at ${fmt(clock())}`); liveDirective(); render();
+      }
+      break;
+    case 'ERROR':
+      if (p[1] === 'WIRE_OPEN' && !WIRE_PINS.includes(+p[2])) { S.mode = 'ready'; say('Board firmware doesn’t match this board', `It expects a wire on D${p[2]}. Press Update firmware.`); render(); }
+      else if (p[1] === 'WIRE_OPEN') { S.mode = 'ready'; S.plugged[+p[2]] = false; say(`Line D${p[2]} is out`, 'Push every wire back in before starting.'); render(); }
+      else if (p[1] === 'BUSY') send('RESET').catch(() => {});   // older firmware: end its round, ORDER then resends SET
+      else if (p[1] === 'BAD_RESUME') say('Could not resume', 'Press Stop at whistle to keep this time, or Reset to start over.');
+      else if (p[1] !== 'ACK_NOT_EXPECTED') $('subdirective').textContent = 'Board says: ' + p.slice(1).join(' ').replaceAll('_', ' ').toLowerCase();
+      break;
+  }
+}
+
+function sendTeam() {
+  if (!writer) return Promise.resolve();
+  return send(team ? 'SET:' + team.order.join(',') : 'RESET').catch(e => say('Could not reach the board', e.message));
+}
+
+// A rebooted board has forgotten the order, so send it before resuming.
+async function sendResume() {
+  if (S.mode !== 'paused' || !writer || !team) return;
+  try {
+    await send('SET:' + team.order.join(','));
+    await send(`RESUME:${S.stages}:${S.accepted}:${S.waiting ? 1 : 0}`);
+  } catch (_) {}
+}
+
+async function readLoop() {
+  const dec = new TextDecoder();
+  try {
+    while (true) {
+      const r = await reader.read(); if (r.done) break;
+      rxBuffer += dec.decode(r.value, {stream: true});
+      let i; while ((i = rxBuffer.indexOf('\n')) >= 0) { handleLine(rxBuffer.slice(0, i)); rxBuffer = rxBuffer.slice(i + 1); }
+    }
+  } catch (e) { log('Serial read error: ' + e.message); }
+  finally { await dropLink(); }
+}
+
+async function dropLink() {
+  if (S.link !== 'board') return;
+  try { reader && reader.releaseLock(); } catch (_) {}
+  try { writer && writer.releaseLock(); } catch (_) {}
+  try { port && await port.close(); } catch (_) {}
+  reader = writer = port = null; S.link = 'none'; S.plugged = {}; S.fw = null;
+  if (S.mode === 'running') pauseForLinkLoss('USB link lost');
+  else if (['ready', 'starting', 'idle'].includes(S.mode)) { S.mode = 'idle'; if (!S.flashing) say('Board unplugged', 'Connect the board again to arm it.'); }
+  render();
+}
+
+function pickManual(m) {
+  const next = TEAMS.find(t => t.manual === m);
+  if (!next || !['idle', 'ready', 'stopped', 'finished'].includes(S.mode)) return;
+  if ((S.mode === 'stopped' || S.mode === 'finished') && !confirm(`Switch to manual ${m}? This clears the current team’s result from the screen.`)) return;
+  team = next; localStorage.setItem('cb-manual', m);
+  S.order = team.order.slice();
+  resetRound();
+  log(`Manual ${m} selected · ${team.order.map(n => 'D' + n).join(' → ')}`);
+  if (S.link === 'board') { S.order = []; S.mode = 'idle'; say(`Loading manual ${m}`, 'Sending the wire order to the board…'); render(); sendTeam(); }
+  else if (S.link === 'demo') { S.mode = 'ready'; say(`Demo armed · manual ${m}`, 'Start the clock, then click the lines on the map to pull them.'); render(); }
+  else { S.mode = 'idle'; say(`Manual ${m} selected`, 'Now press Connect board, or Demo to try it without a board.'); render(); }
+}
+
+const NO_SERIAL = ['No board link in this browser', 'Open index.html in Microsoft Edge (right-click › Open with › Microsoft Edge). Chrome works on most PCs; Brave, Firefox and Safari can’t reach the board.'];
+
+// Open a chosen port as the game link.
+async function linkPort(p) {
+  port = p;
+  await port.open({baudRate: 115200});
+  writer = port.writable.getWriter(); reader = port.readable.getReader(); rxBuffer = '';
+  S.link = 'board'; S.fw = null;
+  if (S.mode !== 'paused') { S.mode = 'idle'; resetRound(); S.order = []; }
+  render(); readLoopDone = readLoop();
+  // Opening the port reboots the Uno; give the bootloader time, then sync.
+  setTimeout(() => {
+    if (S.mode === 'paused') sendResume();
+    else if (S.mode === 'idle') sendTeam();
+  }, 2200);
+}
+
+$('connect').addEventListener('click', async () => {
+  if (!('serial' in navigator)) { say(...NO_SERIAL); return; }
+  let p;
+  try { p = await navigator.serial.requestPort(); } catch (_) { return; }   // picker closed
+  try { await linkPort(p); }
+  catch (e) {
+    say('Could not link the board', /open/i.test(e.message) ? 'The port is busy: another tab or window (Edge, Chrome, Brave) or the Arduino IDE has the board open. Close it, unplug and replug the board, then try again.' : e.message);
+    try { await p.close(); } catch (_) {}
+    port = null; render();
+  }
+});
+
+$('demo').addEventListener('click', () => {
+  if (S.link === 'board') return;
+  S.link = 'demo'; S.order = team ? team.order.slice() : []; resetRound(); S.mode = 'ready';
+  say(team ? `Demo armed · manual ${team.manual}` : 'Demo armed · pick a manual', 'No board needed. Start the clock, then click the lines on the map to pull them.');
+  log('Demo armed'); render();
+});
+
+$('start').addEventListener('click', async () => {
+  if (S.mode !== 'ready' || !team) return;
+  S.stages = $('shortGame').checked ? 2 : 3;
+  resetRound();
+  if (S.link === 'demo') { S.order = team.order.slice(); return startClock(); }
+  S.mode = 'starting'; render();
+  try { await send('START:' + S.stages); }
+  catch (e) { S.mode = 'ready'; say('Could not start', e.message); render(); }
+});
+
+$('whistle').addEventListener('click', hardStop);
+$('mWhistle').addEventListener('click', () => { if (confirm('Stop this round at the whistle?')) hardStop(); });
+$('mform').addEventListener('submit', submitKey);
+let typedLen = 0;
+$('keyInput').addEventListener('input', e => {
+  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, KEY_LEN);
+  if (e.target.value.length > typedLen) { sfx.key(); boardSound('KEY'); }   // a tick per letter (same for every letter)
+  typedLen = e.target.value.length;
+  if ($('mFeed').textContent && !S.pendingAck) $('mFeed').textContent = '';
+  paintCells();
+});
+$('cells').addEventListener('click', () => $('keyInput').focus());
+$('shortGame').addEventListener('change', e => { S.stages = e.target.checked ? 2 : 3; render(); });
+$('sound').addEventListener('click', e => { const on = sfx.toggle(); e.target.textContent = on ? 'Sound on' : 'Sound off'; e.target.setAttribute('aria-pressed', String(on)); });
+
+$('reset').addEventListener('click', async () => {
+  if (!['idle', 'ready'].includes(S.mode) && !confirm('Reset wipes this team’s round, including the time. Reset now?')) return;
+  resetRound();
+  // RESET works on any firmware even mid-round; the board's ORDER reply then
+  // triggers a SET if it holds a different manual.
+  if (S.link === 'board') { S.mode = 'idle'; render(); send('RESET').catch(e => say('Could not reach the board', e.message)); }
+  else if (S.link === 'demo') { S.mode = 'ready'; say(team ? `Demo armed · manual ${team.manual}` : 'Demo armed · pick a manual', 'Start the clock, then click the lines on the map to pull them.'); render(); }
+  else { S.mode = 'idle'; render(); }
+});
+
+window.addEventListener('beforeunload', e => { if (S.mode === 'running' || S.mode === 'paused') { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- firmware upload: STK500v1, the protocol the Uno's bootloader speaks ----------
+   Same steps as the Arduino IDE (avrdude -c arduino): pulse DTR/RTS to reset the board into
+   its bootloader, sync, check the chip signature, write 128-byte pages, read them back. */
+const flasher = (() => {
+  const PAGE = 128, MAX_FLASH = 30720, SIG_328P = [0x1E, 0x95, 0x0F];
+  const STK_OK = 0x10, STK_INSYNC = 0x14, CRC_EOP = 0x20;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const hx = a => Array.from(a, b => b.toString(16).padStart(2, '0')).join(' ');
+
+  function parseHex(text) {
+    const mem = new Uint8Array(32768).fill(0xFF);
+    let base = 0, top = 0, eof = false;
+    for (const raw of String(text).split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line[0] !== ':' || !/^:([0-9A-Fa-f]{2})+$/.test(line)) throw Error('This is not an Intel HEX file.');
+      const b = line.slice(1).match(/../g).map(h => parseInt(h, 16));
+      const n = b[0], type = b[3];
+      if (b.length !== n + 5) throw Error('The HEX file has a broken line.');
+      if (b.reduce((s, x) => (s + x) & 255, 0)) throw Error('The HEX file failed its checksum. Copy it again.');
+      if (type === 0) {
+        const at = base + ((b[1] << 8) | b[2]);
+        if (at + n > mem.length) throw Error('The HEX file is too big for an Uno.');
+        mem.set(b.slice(4, 4 + n), at); top = Math.max(top, at + n);
+      } else if (type === 1) { eof = true; break; }
+      else if (type === 2) base = ((b[4] << 8) | b[5]) << 4;
+      else if (type === 4) base = ((b[4] << 8) | b[5]) << 16;
+    }
+    if (!eof) throw Error('The HEX file is cut short.');
+    if (!top) throw Error('The HEX file holds no program.');
+    if (top > MAX_FLASH) throw Error(`The program is ${top} bytes; the board holds ${MAX_FLASH}.`);
+    return {image: mem.slice(0, Math.ceil(top / PAGE) * PAGE), bytes: top};
+  }
+
+  // One upload attempt at one baud rate. Throws Error('NO_SYNC') if no bootloader answered.
+  async function upload(port, image, baud, progress) {
+    await port.open({baudRate: baud});
+    const rd = port.readable.getReader(), wr = port.writable.getWriter();
+    let buf = [], wake = null, closed = false;
+    const pump = (async () => {
+      try { for (;;) { const {value, done} = await rd.read(); if (done) break; for (const x of value) buf.push(x); if (wake) wake(); } }
+      catch (_) {}
+      closed = true; if (wake) wake();
+    })();
+    const write = bytes => wr.write(Uint8Array.from(bytes));
+    async function read(n, ms) {
+      const until = Date.now() + ms;
+      while (buf.length < n) {
+        const left = until - Date.now();
+        if (left <= 0 || closed) throw Error('TIMEOUT');
+        await new Promise(r => { wake = r; setTimeout(r, left); });
+        wake = null;
+      }
+      return buf.splice(0, n);
+    }
+    async function cmd(bytes, nData = 0, ms = 600) {
+      await write([...bytes, CRC_EOP]);
+      let r;
+      try { r = await read(nData + 2, ms); } catch (_) { throw Error('The board stopped answering mid-upload. Check the USB cable and try again.'); }
+      if (r[0] !== STK_INSYNC || r[r.length - 1] !== STK_OK) throw Error(`The bootloader answered oddly (${hx(r)}). Try again.`);
+      return r.slice(1, -1);
+    }
+    try {
+      // Reset into the bootloader: DTR/RTS low, then high (the board's 100 nF cap turns this into a reset pulse).
+      await port.setSignals({dataTerminalReady: false, requestToSend: false});
+      await sleep(250);
+      await port.setSignals({dataTerminalReady: true, requestToSend: true});
+      await sleep(50);
+      buf.length = 0;
+      // Sync gently: one GET_SYNC, then wait up to 400 ms. The bootloader can't read the UART while it
+      // starts up; firing syncs faster piles up bytes it drops, it then sees a broken command and
+      // jumps to the old sketch (seen on a real Uno: fast syncs failed 6/6, this pacing passed 6/6).
+      let synced = false;
+      for (let i = 0; i < 8 && !synced; i++) {
+        await write([0x30, CRC_EOP]);                       // STK_GET_SYNC
+        try { const r = await read(2, 400); synced = r[0] === STK_INSYNC && r[1] === STK_OK; } catch (_) {}
+        if (!synced) buf.length = 0;
+      }
+      if (!synced) throw Error('NO_SYNC');
+      await sleep(100); buf.length = 0;                     // drop late answers to earlier syncs
+      try { await cmd([0x30]); } catch (_) { throw Error('LOST_SYNC'); }
+      const sig = await cmd([0x75], 3);                     // STK_READ_SIGN
+      if (sig.join() !== SIG_328P.join()) throw Error(`This board is not an ATmega328P Uno/Nano (chip signature ${hx(sig)}).`);
+      await cmd([0x50]);                                    // STK_ENTER_PROGMODE
+      const pages = image.length / PAGE, steps = pages * 2;
+      for (let p = 0; p < pages; p++) {
+        const w = (p * PAGE) >> 1;                          // word address
+        await cmd([0x55, w & 255, w >> 8]);                 // STK_LOAD_ADDRESS
+        await cmd([0x64, 0, PAGE, 0x46, ...image.subarray(p * PAGE, (p + 1) * PAGE)], 0, 1500);   // STK_PROG_PAGE 'F'
+        progress((p + 1) / steps, 'Writing');
+      }
+      for (let p = 0; p < pages; p++) {
+        const w = (p * PAGE) >> 1;
+        await cmd([0x55, w & 255, w >> 8]);
+        const got = await cmd([0x74, 0, PAGE, 0x46], PAGE, 1500);                               // STK_READ_PAGE 'F'
+        for (let i = 0; i < PAGE; i++) {
+          if (got[i] !== image[p * PAGE + i]) {
+            const at = p * PAGE + i;
+            throw Error(at === 0 && got.every(b => b === got[0])
+              ? `The board read back 0x${hx([got[0]])} instead of the program: its bootloader can't write program memory (lock bits set, common on clone boards, or a faulty chip). The Arduino IDE fails the same way. Fix: Burn Bootloader with an ISP programmer (e.g. a second Uno as "Arduino as ISP"), or use another board.`
+              : `Verify failed at byte ${at}. Upload again.`);
+          }
+        }
+        progress((pages + p + 1) / steps, 'Verifying');
+      }
+      await cmd([0x51]);                                    // STK_LEAVE_PROGMODE: the new sketch starts
+    } finally {
+      try { await rd.cancel(); } catch (_) {}
+      await pump;
+      try { rd.releaseLock(); } catch (_) {}
+      try { wr.releaseLock(); } catch (_) {}
+      try { await port.close(); } catch (_) {}
+    }
+  }
+
+  return {parseHex, upload};
+})();
+
+const fw = {hexText: null, fileName: '', fileHex: null};
+function fwStatus(text, pct = null, fail = false) {
+  $('fwStatus').textContent = text;
+  if (pct !== null) $('fwBar').style.width = Math.round(pct * 100) + '%';
+  $('fwProg').classList.toggle('fail', fail);
+}
+function fwPaint() {
+  const b = FW_BUNDLED;
+  $('fwBundledInfo').textContent = b ? `Cyber Breach v${b.version} · ${b.bytes} bytes · built ${b.built}` : 'Missing: firmware/firmware.js. Run python build_firmware.py, or pick a .hex file.';
+  $('fwSrcBundled').disabled = !b;
+  if (!b && !$('fwSrcFile').checked) $('fwSrcFile').checked = true;
+  $('fwFileInfo').textContent = fw.fileName ? `${fw.fileName}` : 'Pick a .hex exported from the Arduino IDE (Sketch › Export compiled binary).';
+  $('fwBoardVer').textContent = S.link === 'board' ? (S.fw ? `Linked board: v${S.fw}` : 'Linked board') : 'No board linked';
+  $('fwGo').textContent = S.link === 'board' ? 'Upload to linked board' : 'Pick board & upload';
+  const busy = S.flashing;
+  $('fwGo').disabled = busy; $('fwClose').disabled = busy; $('fwBaud').disabled = busy;
+  $('fwSrcFile').disabled = busy; if (busy) $('fwSrcBundled').disabled = true;
+}
+function fwShow(open) {
+  const m = $('fwModal');
+  m.classList.toggle('open', open); m.setAttribute('aria-hidden', String(!open));
+  if (open) { fwStatus('', 0); fwPaint(); setTimeout(() => $('fwGo').focus(), 60); }
+  else $('fwOpen').focus();
+}
+
+$('fwOpen').addEventListener('click', () => { if (!['idle', 'ready'].includes(S.mode)) return; fwShow(true); });
+$('fwClose').addEventListener('click', () => { if (!S.flashing) fwShow(false); });
+$('fwModal').addEventListener('keydown', e => { if (e.key === 'Escape' && !S.flashing) fwShow(false); });
+$('fwSrcFile').addEventListener('click', () => $('fwFile').click());
+$('fwFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) { if (!fw.fileHex) $('fwSrcBundled').checked = !!FW_BUNDLED; return; }
+  try {
+    const text = await f.text();
+    const {bytes} = flasher.parseHex(text);
+    fw.fileHex = text; fw.fileName = `${f.name} · ${bytes} bytes`;
+    $('fwSrcFile').checked = true; fwStatus('');
+  } catch (err) {
+    fw.fileHex = null; fw.fileName = '';
+    if (FW_BUNDLED) $('fwSrcBundled').checked = true;
+    fwStatus(err.message, 0, true);
+  }
+  fwPaint();
+});
+
+$('fwGo').addEventListener('click', async () => {
+  if (S.flashing || !['idle', 'ready'].includes(S.mode)) return;
+  if (!('serial' in navigator)) { fwStatus(NO_SERIAL[1], 0, true); return; }
+  const useFile = $('fwSrcFile').checked;
+  const text = useFile ? fw.fileHex : FW_BUNDLED && FW_BUNDLED.hex;
+  if (!text) { fwStatus(useFile ? 'Pick a .hex file first.' : 'No bundled firmware. Pick a .hex file.', 0, true); return; }
+  let image;
+  try { image = flasher.parseHex(text).image; } catch (e) { fwStatus(e.message, 0, true); return; }
+
+  // Which port: the linked board, or ask (the picker has to open straight from the click).
+  let p = null;
+  if (S.link !== 'board') {
+    try { p = await navigator.serial.requestPort(); } catch (_) { return; }
+  }
+  S.flashing = true; fwPaint(); render();
+  fwStatus('Opening the board…', 0);
+  try {
+    if (S.link === 'board') {               // release the game link; the same port is reused
+      p = port;
+      try { await reader.cancel(); } catch (_) {}
+      await readLoopDone;
+    }
+    if (S.link === 'demo') { S.link = 'none'; resetRound(); S.mode = 'idle'; }
+    const v = $('fwBaud').value, bauds = v === 'auto' ? [115200, 57600] : [+v];
+    let ok = false;
+    for (const baud of bauds) {
+      let lost = false;
+      for (let attempt = 1; attempt <= 3 && !ok; attempt++) {   // a sync that drops straight away gets a fresh reset
+        fwStatus(`Resetting the board into its bootloader (${baud} baud${attempt > 1 ? ', try ' + attempt : ''})…`, 0);
+        try {
+          await flasher.upload(p, image, baud, (f, what) => fwStatus(`${what}… ${Math.round(f * 100)}%`, f));
+          ok = true;
+        } catch (e) {
+          if (e.message === 'LOST_SYNC') { lost = true; log(`Firmware: bootloader dropped out after sync at ${baud} baud (try ${attempt})`); await new Promise(r => setTimeout(r, 800)); continue; }
+          if (e.message !== 'NO_SYNC') throw e;
+          log(`Firmware: no bootloader answer at ${baud} baud`);
+          break;
+        }
+      }
+      if (ok) break;
+      if (lost) throw Error('The bootloader answered but kept dropping out. Unplug and replug the board, then try again.');
+    }
+    if (!ok) throw Error(bauds.length > 1
+      ? 'The bootloader did not answer at either speed. Check it is a data USB cable (not charge-only), close the Arduino IDE, then try again.'
+      : 'The bootloader did not answer. Try the other bootloader setting, or Auto.');
+    const label = useFile ? fw.fileName.split(' · ')[0] : `Cyber Breach v${FW_BUNDLED.version}`;
+    log(`Firmware uploaded and verified: ${label}`);
+    fwStatus(`Uploaded and verified · ${label}. Linking the board…`, 1);
+    await new Promise(r => setTimeout(r, 300));
+    S.flashing = false;
+    try { await linkPort(p); fwStatus(`Uploaded and verified · ${label}. Board linked.`, 1); }
+    catch (e) { port = null; fwStatus(`Uploaded and verified · ${label}. Press Connect board to link it.`, 1); }
+  } catch (e) {
+    const msg = /open/i.test(e.message) && !/HEX/.test(e.message) ? 'The port is busy: another tab or window (Edge, Chrome, Brave) or the Arduino IDE has the board open. Close it, unplug and replug the board, then try again.' : e.message;
+    log('Firmware upload failed: ' + msg);
+    fwStatus('Upload failed. ' + msg, null, true);
+  } finally {
+    S.flashing = false; fwPaint(); render();
+  }
+});
+
+/* ---------- intercepted traffic: always-on background ---------- */
+const traffic = {pulse: -1e9, alarm: -1e9};
+(() => {
+  const c = $('traffic'), ctx = c.getContext('2d');
+  const hex = '0123456789ABCDEF', ROW = 17;
+  let w, h, cols, lines = [], offset = 0, last = 0;
+  const line = () => Array.from({length: cols}, () => hex[Math.random() * 16 | 0] + hex[Math.random() * 16 | 0]);
+  function size() {
+    const r = Math.min(devicePixelRatio || 1, 1.5);
+    w = innerWidth; h = innerHeight; c.width = w * r; c.height = h * r; ctx.setTransform(r, 0, 0, r, 0, 0);
+    ctx.font = '11px "JetBrains Mono", Consolas, monospace'; cols = Math.ceil(w / 24);
+    lines = Array.from({length: Math.ceil(h / ROW) + 2}, line);
+  }
+  function frame(now) {
+    const dt = Math.min(now - last, 80); last = now;
+    offset += dt * (S.mode === 'running' ? .022 : .009);
+    while (offset >= ROW) { offset -= ROW; lines.shift(); lines.push(line()); }
+    ctx.clearRect(0, 0, w, h);
+    const alarm = now - traffic.alarm < 380, pulse = now - traffic.pulse < 700;
+    for (let i = 0; i < lines.length; i++) {
+      const y = i * ROW - offset + 12, row = lines[i];
+      for (let j = 0; j < row.length; j++) {
+        if ((i * 7 + j * 3) % 5 === 0) continue;
+        const k = (i * 31 + j * 17) % 97;
+        ctx.fillStyle = alarm ? 'rgba(238,244,239,.16)' : k === 0 ? 'rgba(238,244,239,.14)' : pulse && k < 12 ? 'rgba(141,255,185,.3)' : 'rgba(74,240,140,.075)';
+        ctx.fillText(row[j], j * 24 + 4, y);
+      }
+    }
+    if (Math.random() < .25) { const r = lines[Math.random() * lines.length | 0]; r[Math.random() * r.length | 0] = hex[Math.random() * 16 | 0] + hex[Math.random() * 16 | 0]; }
+    requestAnimationFrame(frame);
+  }
+  addEventListener('resize', size, {passive: true}); size(); requestAnimationFrame(frame);
+})();
+
+/* ---------- boot ---------- */
+for (const t of TEAMS) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'mbtn'; b.dataset.m = t.manual; b.textContent = t.manual;
+  b.setAttribute('aria-label', 'Manual ' + t.manual);
+  b.addEventListener('click', () => pickManual(t.manual));
+  $('manuals').append(b);
+}
+team = TEAMS.find(t => t.manual === +localStorage.getItem('cb-manual')) || null;
+if (team) { S.order = team.order.slice(); say(`Manual ${team.manual} selected`, 'Press Connect board, or Demo to try it without a board.'); }
+buildNodes(); buildKeys(); render();
+setInterval(paintTimer, 200);
+</script>
+</body>
+</html>

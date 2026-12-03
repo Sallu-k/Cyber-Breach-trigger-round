@@ -1,0 +1,496 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T00:00:00Z",
+  "title": "Design System: Cyber Breach",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "oklch(11.5% 0.011 157)",
+        "tonalRamp": [
+          "#080d09",
+          "#202622",
+          "#3b423d",
+          "#595f5b",
+          "#787f7b",
+          "#99a09c",
+          "#bfc6c1",
+          "#e9f1ec"
+        ]
+      },
+      "file-sheet": {
+        "role": "neutral",
+        "displayName": "File Sheet",
+        "canonical": "oklch(15.9% 0.015 154)",
+        "tonalRamp": [
+          "#060d08",
+          "#1e2621",
+          "#3a423c",
+          "#57605a",
+          "#778079",
+          "#97a19a",
+          "#bdc7c0",
+          "#e7f2ea"
+        ]
+      },
+      "dock-sheet": {
+        "role": "neutral",
+        "displayName": "Dock Sheet",
+        "canonical": "oklch(18.8% 0.019 158)",
+        "tonalRamp": [
+          "#050e08",
+          "#1c2720",
+          "#38433c",
+          "#556159",
+          "#748179",
+          "#95a29a",
+          "#bac8bf",
+          "#e5f3e9"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "oklch(27.2% 0.027 155)",
+        "tonalRamp": [
+          "#030f06",
+          "#19281e",
+          "#344439",
+          "#526257",
+          "#718276",
+          "#92a497",
+          "#b7cabc",
+          "#e1f4e7"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "canonical": "oklch(36.5% 0.042 156)",
+        "tonalRamp": [
+          "#001005",
+          "#122a1b",
+          "#2d4636",
+          "#4b6554",
+          "#6a8573",
+          "#8aa794",
+          "#b0cdb9",
+          "#d9f7e3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(96.1% 0.009 151)",
+        "tonalRamp": [
+          "#080c09",
+          "#212522",
+          "#3c413d",
+          "#5a5f5b",
+          "#7a7f7a",
+          "#9aa09b",
+          "#c0c6c1",
+          "#eaf0eb"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "oklch(75.5% 0.028 152)",
+        "tonalRamp": [
+          "#030e06",
+          "#1a281d",
+          "#354439",
+          "#526256",
+          "#718275",
+          "#92a496",
+          "#b7cabb",
+          "#e1f4e5"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "oklch(59.7% 0.029 161)",
+        "tonalRamp": [
+          "#010f07",
+          "#172820",
+          "#32453b",
+          "#506358",
+          "#6f8378",
+          "#90a499",
+          "#b5cabe",
+          "#dff5e8"
+        ]
+      },
+      "phosphor": {
+        "role": "primary",
+        "displayName": "Phosphor Green",
+        "canonical": "oklch(84.7% 0.194 152)",
+        "tonalRamp": [
+          "#001004",
+          "#002d13",
+          "#054d26",
+          "#176f3c",
+          "#219452",
+          "#1ebc66",
+          "#3de783",
+          "#c9fed6"
+        ]
+      },
+      "phosphor-hi": {
+        "role": "primary",
+        "displayName": "Phosphor Highlight",
+        "canonical": "oklch(91.4% 0.143 155)",
+        "tonalRamp": [
+          "#000f05",
+          "#022c16",
+          "#0b4c2b",
+          "#057040",
+          "#079556",
+          "#42b877",
+          "#6ddf9b",
+          "#c6fed9"
+        ]
+      },
+      "active-purple": {
+        "role": "secondary",
+        "displayName": "Active Purple",
+        "canonical": "oklch(73.0% 0.165 300)",
+        "tonalRamp": [
+          "#110026",
+          "#300359",
+          "#4f1c87",
+          "#6d40ab",
+          "#8d61cf",
+          "#af83f5",
+          "#cdb6fa",
+          "#f1ebff"
+        ]
+      },
+      "active-purple-deep": {
+        "role": "secondary",
+        "displayName": "Active Purple Deep",
+        "canonical": "oklch(21.9% 0.054 297)",
+        "tonalRamp": [
+          "#0e051f",
+          "#271e3b",
+          "#423a59",
+          "#605779",
+          "#80779a",
+          "#a198bd",
+          "#c7bee4",
+          "#f0ebfe"
+        ]
+      },
+      "redaction-bar": {
+        "role": "neutral",
+        "displayName": "Redaction Bar",
+        "canonical": "oklch(92.4% 0.015 152)",
+        "tonalRamp": [
+          "#070d08",
+          "#1f2620",
+          "#3a423c",
+          "#586059",
+          "#778079",
+          "#98a19a",
+          "#bdc7bf",
+          "#e7f2e9"
+        ]
+      },
+      "ink-on-phosphor": {
+        "role": "neutral",
+        "displayName": "Ink on Phosphor",
+        "canonical": "oklch(16.7% 0.032 161)",
+        "tonalRamp": [
+          "#000f07",
+          "#15291f",
+          "#31453a",
+          "#4e6458",
+          "#6d8477",
+          "#8ea598",
+          "#b3cbbd",
+          "#ddf6e7"
+        ]
+      },
+      "ink-on-paper": {
+        "role": "neutral",
+        "displayName": "Ink on Paper",
+        "canonical": "oklch(12.2% 0.009 157)",
+        "tonalRamp": [
+          "#080c0a",
+          "#202522",
+          "#3c413e",
+          "#595f5b",
+          "#797f7b",
+          "#9aa09c",
+          "#bfc6c2",
+          "#eaf0ec"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The breach clock only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The file title."
+      },
+      "final-code": {
+        "displayName": "Final Code",
+        "purpose": "The revealed final code."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The directive line: what to do now."
+      },
+      "section-title": {
+        "displayName": "Section Title",
+        "purpose": "Ledger head and dock label."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Sub-directives and explanations, max 40ch."
+      },
+      "key-entry": {
+        "displayName": "Key Entry",
+        "purpose": "The stage key input."
+      },
+      "redacted-word": {
+        "displayName": "Redacted Word",
+        "purpose": "Keys revealed under lifted bars."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Tally and report values, tabular."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, state text, button and tile text."
+      }
+    },
+    "shadows": [
+      {
+        "name": "file-drop",
+        "value": "0 24px 48px -16px rgba(0,0,0,.8)",
+        "purpose": "The only shadow: lifts the file off the traffic canvas."
+      },
+      {
+        "name": "lamp-halo",
+        "value": "0 0 0 4px rgba(74,240,140,.16)",
+        "purpose": "Linked status lamp halo (ink variant when the link is lost)."
+      },
+      {
+        "name": "redaction-edge-glow",
+        "value": "0 0 14px 3px rgba(74,240,140,.75)",
+        "purpose": "Edge light that travels across a lifting redaction bar."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "All state transitions (0.18-0.4s), lifts, slab and shake."
+      },
+      {
+        "name": "redaction-lift",
+        "value": "0.95s ease-out, clip-path left to right",
+        "purpose": "Reveal of an accepted key or the final code."
+      },
+      {
+        "name": "sweep",
+        "value": "7.5s linear infinite",
+        "purpose": "Ambient green beam down the file; stopped on finished and stopped screens."
+      },
+      {
+        "name": "colon-blink",
+        "value": "1s steps(1) infinite",
+        "purpose": "Clock colon, always on."
+      },
+      {
+        "name": "lamp",
+        "value": "1.6s ease-in-out infinite (linked); 0.7s steps(2) (lost)",
+        "purpose": "Link lamp breathing or alarm blink."
+      },
+      {
+        "name": "live-marker",
+        "value": "1s steps(2) infinite",
+        "purpose": "Blinking square on the active ledger row."
+      },
+      {
+        "name": "penalty-slab",
+        "value": "1.5s ease-out wipe in/out",
+        "purpose": "+30 s penalty block over the clock, with white canvas flash."
+      },
+      {
+        "name": "stamp",
+        "value": "0.55s cubic-bezier(.2,1.4,.4,1), scale 1.9 to 1",
+        "purpose": "Contained or Time called stamp landing."
+      },
+      {
+        "name": "shake",
+        "value": "0.42s ease-out",
+        "purpose": "Clock shake on a wrong wire or key."
+      },
+      {
+        "name": "hex-traffic",
+        "value": "canvas, 0.009 px/ms idle, 0.022 px/ms running",
+        "purpose": "Always-on background texture at 7.5% green alpha; brightens on a pulse, flashes white on alarm."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "short-laptop",
+        "value": "min-width 961px and max-height 820px"
+      },
+      {
+        "name": "single-column",
+        "value": "max-width 960px"
+      },
+      {
+        "name": "narrow",
+        "value": "max-width 560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The next action: Start clock, Transmit.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Start clock</button>",
+      "css": ":host{--ground:#030604;--sheet-2:#0c1610;--rule:#1c2b21;--rule-strong:#2c4535;--ink:#eef4ef;--ink-2:#a3b5a7;--ink-3:#71857a;--green:#4af08c;--green-hi:#8dffb9;--purple:#b88dff;--purple-deep:#1d1430;--bar:#dfe9e1;--display:'Barlow Condensed','Bahnschrift SemiCondensed','Arial Narrow',sans-serif;--mono:'JetBrains Mono',Consolas,ui-monospace,monospace;--ease-out:cubic-bezier(.16,1,.3,1)} .ds-btn{appearance:none;border:1px solid var(--rule-strong);background:transparent;color:var(--ink);padding:11px 16px;font:700 .82rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border-radius:0;cursor:pointer;transition:background-color .18s var(--ease-out),border-color .18s var(--ease-out),color .18s var(--ease-out),transform .18s var(--ease-out)} .ds-btn:hover{border-color:var(--green);color:var(--green-hi)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:2px solid var(--green);outline-offset:3px} .ds-btn-primary{background:var(--green);border-color:var(--green);color:#02130a} .ds-btn-primary:hover{background:var(--green-hi);border-color:var(--green-hi);color:#02130a}"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Hairline-bordered secondary control: Connect board.",
+      "html": "<button class=\"ds-btn\">Connect board</button>",
+      "css": ":host{--ground:#030604;--sheet-2:#0c1610;--rule:#1c2b21;--rule-strong:#2c4535;--ink:#eef4ef;--ink-2:#a3b5a7;--ink-3:#71857a;--green:#4af08c;--green-hi:#8dffb9;--purple:#b88dff;--purple-deep:#1d1430;--bar:#dfe9e1;--display:'Barlow Condensed','Bahnschrift SemiCondensed','Arial Narrow',sans-serif;--mono:'JetBrains Mono',Consolas,ui-monospace,monospace;--ease-out:cubic-bezier(.16,1,.3,1)} .ds-btn{appearance:none;border:1px solid var(--rule-strong);background:transparent;color:var(--ink);padding:11px 16px;font:700 .82rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border-radius:0;cursor:pointer;transition:background-color .18s var(--ease-out),border-color .18s var(--ease-out),color .18s var(--ease-out),transform .18s var(--ease-out)} .ds-btn:hover{border-color:var(--green);color:var(--green-hi)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:2px solid var(--green);outline-offset:3px} "
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Borderless tertiary control: Demo, Reset.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Reset</button>",
+      "css": ":host{--ground:#030604;--sheet-2:#0c1610;--rule:#1c2b21;--rule-strong:#2c4535;--ink:#eef4ef;--ink-2:#a3b5a7;--ink-3:#71857a;--green:#4af08c;--green-hi:#8dffb9;--purple:#b88dff;--purple-deep:#1d1430;--bar:#dfe9e1;--display:'Barlow Condensed','Bahnschrift SemiCondensed','Arial Narrow',sans-serif;--mono:'JetBrains Mono',Consolas,ui-monospace,monospace;--ease-out:cubic-bezier(.16,1,.3,1)} .ds-btn{appearance:none;border:1px solid var(--rule-strong);background:transparent;color:var(--ink);padding:11px 16px;font:700 .82rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border-radius:0;cursor:pointer;transition:background-color .18s var(--ease-out),border-color .18s var(--ease-out),color .18s var(--ease-out),transform .18s var(--ease-out)} .ds-btn:hover{border-color:var(--green);color:var(--green-hi)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:2px solid var(--green);outline-offset:3px} .ds-btn-ghost{border-color:transparent;color:var(--ink-2)} .ds-btn-ghost:hover{border-color:var(--rule-strong);color:var(--ink)}"
+    },
+    {
+      "name": "Whistle Button",
+      "kind": "button",
+      "refersTo": "button-whistle",
+      "description": "Stop at whistle; inverts to ink on hover.",
+      "html": "<button class=\"ds-btn ds-btn-whistle\">Stop at whistle</button>",
+      "css": ":host{--ground:#030604;--sheet-2:#0c1610;--rule:#1c2b21;--rule-strong:#2c4535;--ink:#eef4ef;--ink-2:#a3b5a7;--ink-3:#71857a;--green:#4af08c;--green-hi:#8dffb9;--purple:#b88dff;--purple-deep:#1d1430;--bar:#dfe9e1;--display:'Barlow Condensed','Bahnschrift SemiCondensed','Arial Narrow',sans-serif;--mono:'JetBrains Mono',Consolas,ui-monospace,monospace;--ease-out:cubic-bezier(.16,1,.3,1)} .ds-btn{appearance:none;border:1px solid var(--rule-strong);background:transparent;color:var(--ink);padding:11px 16px;font:700 .82rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border-radius:0;cursor:pointer;transition:background-color .18s var(--ease-out),border-color .18s var(--ease-out),color .18s var(--ease-out),transform .18s var(--ease-out)} .ds-btn:hover{border-color:var(--green);color:var(--green-hi)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:2px solid var(--green);outline-offset:3px} .ds-btn-whistle{border-color:var(--ink);color:var(--ink)} .ds-btn-whistle:hover{background:var(--ink);color:#040705;border-color:var(--ink)}"
+    },
+    {
+      "name": "Key Dock (armed)",
+      "kind": "input",
+      "refersTo": "key-dock-armed",
+      "description": "Full-width stage key entry; purple wash when the board wants a key.",
+      "html": "<form class=\"ds-dock\"><label class=\"ds-dock-label\">Stage key</label><input class=\"ds-dock-input\" maxlength=\"5\" placeholder=\"_____\"><button type=\"button\" class=\"ds-btn ds-btn-primary\">Transmit</button></form>",
+      "css": ":host{--ground:#030604;--sheet-2:#0c1610;--rule:#1c2b21;--rule-strong:#2c4535;--ink:#eef4ef;--ink-2:#a3b5a7;--ink-3:#71857a;--green:#4af08c;--green-hi:#8dffb9;--purple:#b88dff;--purple-deep:#1d1430;--bar:#dfe9e1;--display:'Barlow Condensed','Bahnschrift SemiCondensed','Arial Narrow',sans-serif;--mono:'JetBrains Mono',Consolas,ui-monospace,monospace;--ease-out:cubic-bezier(.16,1,.3,1)} .ds-btn{appearance:none;border:1px solid var(--rule-strong);background:transparent;color:var(--ink);padding:11px 16px;font:700 .82rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border-radius:0;cursor:pointer;transition:background-color .18s var(--ease-out),border-color .18s var(--ease-out),color .18s var(--ease-out),transform .18s var(--ease-out)} .ds-btn:hover{border-color:var(--green);color:var(--green-hi)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:2px solid var(--green);outline-offset:3px} .ds-btn-primary{background:var(--green);border-color:var(--green);color:#02130a} .ds-dock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px 24px;padding:18px 24px;border-top:1px solid var(--rule-strong);border-bottom:1px solid var(--rule-strong);background:linear-gradient(90deg,var(--purple-deep),var(--sheet-2) 70%)} .ds-dock-label{font:800 1.5rem/1 var(--display);text-transform:uppercase;color:var(--purple)} .ds-dock-input{width:100%;background:transparent;border:0;border-bottom:2px solid var(--rule-strong);padding:6px 0;font:700 2.4rem/1 var(--mono);letter-spacing:.42em;text-transform:uppercase;color:var(--ink);caret-color:var(--green);outline:none} .ds-dock-input::placeholder{color:#8a9e91;letter-spacing:.42em} .ds-dock-input:focus{border-bottom-color:var(--green)}"
+    },
+    {
+      "name": "Stage Ledger Rows",
+      "kind": "custom",
+      "refersTo": "ledger-row-live",
+      "description": "Cleared row with a lifted bar, then the live row in purple with a sealed redaction bar.",
+      "html": "<div class=\"ds-ledger\"><div class=\"ds-row ds-cleared\"><div class=\"ds-sid\">01</div><div class=\"ds-wire\"><i class=\"ds-swatch\" style=\"background:#ff4d5e\"></i>Pin 4 · Red</div><div class=\"ds-state\">Cleared</div><div class=\"ds-key\"><span class=\"ds-bar\"><span class=\"ds-word\">TOFU</span></span><span class=\"ds-led\">LED off <b>00:45</b></span></div></div><div class=\"ds-row ds-live\"><div class=\"ds-sid\">02</div><div class=\"ds-wire\">Wire ·········</div><div class=\"ds-state\">Live</div><div class=\"ds-key\"><span class=\"ds-bar\"><span class=\"ds-ink\"></span></span><span class=\"ds-led\">LED  --:--</span></div></div></div>",
+      "css": ":host{--ground:#030604;--sheet-2:#0c1610;--rule:#1c2b21;--rule-strong:#2c4535;--ink:#eef4ef;--ink-2:#a3b5a7;--ink-3:#71857a;--green:#4af08c;--green-hi:#8dffb9;--purple:#b88dff;--purple-deep:#1d1430;--bar:#dfe9e1;--display:'Barlow Condensed','Bahnschrift SemiCondensed','Arial Narrow',sans-serif;--mono:'JetBrains Mono',Consolas,ui-monospace,monospace;--ease-out:cubic-bezier(.16,1,.3,1)} .ds-ledger{background:#080f0a;padding:8px 16px} .ds-row{position:relative;display:grid;grid-template-columns:5.4rem minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:14px;row-gap:7px;padding:15px 10px 15px 0;border-bottom:1px solid var(--rule)} .ds-sid{grid-row:1/3;font:800 2.6rem/.9 var(--display);color:var(--ink-3);padding-left:10px} .ds-wire{font:700 .8rem/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);display:flex;align-items:center;gap:8px} .ds-state{font:700 .72rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);text-align:right;align-self:center} .ds-key{grid-column:2/4;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:2.2rem} .ds-led{font:500 .78rem/1 var(--mono);color:var(--ink-3)} .ds-led b{color:var(--ink)} .ds-swatch{width:9px;height:9px;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.25)} .ds-bar{position:relative;display:inline-block;height:2rem;width:6rem;overflow:hidden} .ds-word{position:absolute;inset:0;display:flex;align-items:center;font:700 1.55rem/1 var(--mono);letter-spacing:.24em;color:var(--ink)} .ds-ink{position:absolute;inset:0;background:var(--bar)} .ds-cleared .ds-sid,.ds-cleared .ds-state{color:var(--green)} .ds-live{background:linear-gradient(90deg,var(--purple-deep),rgba(29,20,48,0) 85%)} .ds-live::after{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--purple)} .ds-live .ds-sid,.ds-live .ds-state{color:var(--purple)} .ds-live .ds-state::before{content:'';display:inline-block;width:7px;height:7px;background:var(--purple);margin-right:8px;vertical-align:1px;animation:ds-blink 1s steps(2) infinite} @keyframes ds-blink{50%{opacity:.45}}"
+    },
+    {
+      "name": "Redaction Bar Lift",
+      "kind": "custom",
+      "refersTo": "redaction-bar",
+      "description": "Bar clips away left to right behind a glowing green edge (hover to replay).",
+      "html": "<span class=\"ds-rbar\"><span class=\"ds-rword\">YIKES</span><span class=\"ds-rink\"></span><span class=\"ds-redge\"></span></span>",
+      "css": ":host{--ground:#030604;--sheet-2:#0c1610;--rule:#1c2b21;--rule-strong:#2c4535;--ink:#eef4ef;--ink-2:#a3b5a7;--ink-3:#71857a;--green:#4af08c;--green-hi:#8dffb9;--purple:#b88dff;--purple-deep:#1d1430;--bar:#dfe9e1;--display:'Barlow Condensed','Bahnschrift SemiCondensed','Arial Narrow',sans-serif;--mono:'JetBrains Mono',Consolas,ui-monospace,monospace;--ease-out:cubic-bezier(.16,1,.3,1)} .ds-rbar{position:relative;display:inline-block;height:2rem;width:8rem;overflow:hidden;vertical-align:middle} .ds-rword{position:absolute;inset:0;display:flex;align-items:center;font:700 1.55rem/1 var(--mono);letter-spacing:.24em;color:var(--ink)} .ds-rink{position:absolute;inset:0;background:var(--bar)} .ds-redge{position:absolute;top:-3px;bottom:-3px;width:3px;left:-6px;background:var(--green-hi);box-shadow:0 0 14px 3px rgba(74,240,140,.75);opacity:0} .ds-rbar:hover .ds-rink{animation:ds-lift .95s var(--ease-out) forwards} .ds-rbar:hover .ds-redge{animation:ds-edge .95s var(--ease-out) forwards} @keyframes ds-lift{to{clip-path:inset(0 0 0 100%)}} @keyframes ds-edge{0%{left:-6px;opacity:1}90%{opacity:1}100%{left:100%;opacity:0}}"
+    },
+    {
+      "name": "Report Line",
+      "kind": "card",
+      "refersTo": "report-final-cell",
+      "description": "Boxed scoresheet line judges copy; final time inverted to ink.",
+      "html": "<dl class=\"ds-report\"><div><dt>LED 1</dt><dd>00:45</dd></div><div><dt>Wrong wires</dt><dd>2</dd></div><div><dt>Wrong keys</dt><dd>1</dd></div><div class=\"ds-fin\"><dt>Final time</dt><dd>02:45</dd></div></dl>",
+      "css": ":host{--ground:#030604;--sheet-2:#0c1610;--rule:#1c2b21;--rule-strong:#2c4535;--ink:#eef4ef;--ink-2:#a3b5a7;--ink-3:#71857a;--green:#4af08c;--green-hi:#8dffb9;--purple:#b88dff;--purple-deep:#1d1430;--bar:#dfe9e1;--display:'Barlow Condensed','Bahnschrift SemiCondensed','Arial Narrow',sans-serif;--mono:'JetBrains Mono',Consolas,ui-monospace,monospace;--ease-out:cubic-bezier(.16,1,.3,1)} .ds-report{display:inline-grid;grid-template-columns:repeat(4,auto);margin:0;border:1px solid var(--ink);background:#080f0a} .ds-report div{padding:10px 16px;border-right:1px solid var(--rule-strong)} .ds-report div:last-child{border-right:0} .ds-report dt{font:700 .72rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin-bottom:7px} .ds-report dd{margin:0;font:700 1.4rem/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)} .ds-fin{background:var(--ink)} .ds-fin dt,.ds-fin dd{color:#040705}"
+    },
+    {
+      "name": "Contained Stamp",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Closing mark over the final code; ink variant for Time called.",
+      "html": "<div class=\"ds-stamp\">Breach<br>contained<small>final 02:45</small></div>",
+      "css": ":host{--ground:#030604;--sheet-2:#0c1610;--rule:#1c2b21;--rule-strong:#2c4535;--ink:#eef4ef;--ink-2:#a3b5a7;--ink-3:#71857a;--green:#4af08c;--green-hi:#8dffb9;--purple:#b88dff;--purple-deep:#1d1430;--bar:#dfe9e1;--display:'Barlow Condensed','Bahnschrift SemiCondensed','Arial Narrow',sans-serif;--mono:'JetBrains Mono',Consolas,ui-monospace,monospace;--ease-out:cubic-bezier(.16,1,.3,1)} .ds-stamp{display:inline-block;transform:rotate(-9deg);border:4px double var(--green);color:var(--green);padding:8px 16px 6px;font:800 2.4rem/.9 var(--display);text-transform:uppercase;text-align:center;letter-spacing:.04em;background:#06100a} .ds-stamp small{display:block;font:700 .72rem/1.3 var(--mono);letter-spacing:.14em;margin-top:6px}"
+    },
+    {
+      "name": "Wire Terminal Tile",
+      "kind": "chip",
+      "refersTo": "terminal-tile",
+      "description": "Square terminal tile; pulled state dashed at half opacity.",
+      "html": "<div class=\"ds-terms\"><button class=\"ds-term\"><span><i class=\"ds-sw\" style=\"background:#4d8dff\"></i> Blue</span><b>Pin 5</b><span class=\"ds-st\">In · click</span></button><button class=\"ds-term ds-out\" disabled><span><i class=\"ds-sw\" style=\"background:#ff4d5e\"></i> Red</span><b>Pin 4</b><span class=\"ds-st\">Out</span></button></div>",
+      "css": ":host{--ground:#030604;--sheet-2:#0c1610;--rule:#1c2b21;--rule-strong:#2c4535;--ink:#eef4ef;--ink-2:#a3b5a7;--ink-3:#71857a;--green:#4af08c;--green-hi:#8dffb9;--purple:#b88dff;--purple-deep:#1d1430;--bar:#dfe9e1;--display:'Barlow Condensed','Bahnschrift SemiCondensed','Arial Narrow',sans-serif;--mono:'JetBrains Mono',Consolas,ui-monospace,monospace;--ease-out:cubic-bezier(.16,1,.3,1)} .ds-terms{display:grid;grid-template-columns:repeat(2,9rem);gap:8px} .ds-term{appearance:none;text-align:left;border:1px solid var(--rule-strong);border-radius:0;background:transparent;padding:10px 10px 9px;display:grid;gap:6px;font:700 .72rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;transition:border-color .2s var(--ease-out)} .ds-term:hover:not(:disabled){border-color:var(--green)} .ds-term:focus-visible{outline:2px solid var(--green);outline-offset:3px} .ds-term b{font:800 1.35rem/1 var(--display);color:var(--ink);letter-spacing:.02em} .ds-st{color:var(--green)} .ds-out{opacity:.5;border-style:dashed;cursor:not-allowed} .ds-out .ds-st{color:var(--ink-3)} .ds-sw{width:9px;height:9px;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.25)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lifted Redaction",
+    "overview": "The screen is a classified incident report on black file stock, and play is the act of declassifying it. White typed report text sits on near-black sheets; phosphor-green hairlines rule the fields and mark what is cleared; solid pale redaction bars hide each stage key until an accepted key scans the bar away behind a green edge-light. One colour, purple, belongs to whatever is happening now. When the round ends, a double-ruled CONTAINED stamp lands over the final code and every scoring number sits in one boxed report line.\n\nDensity is dossier-like: a single bordered file (max 1320px) divided by hairline rules into fields, never into floating cards. Scale contrast does the hierarchy work: the breach clock is enormous condensed numerals, while field labels are tiny tracked mono caps. The world is restrained cyber, not hacker cosplay: the intercepted hex traffic stays at 7.5% alpha behind the file, and the report itself is clean.\n\nMotion is always on, by the user's explicit decision for this event screen: the hex-traffic canvas scrolls, a faint green sweep beam passes down the file, the clock colon blinks, the link lamp breathes, and the active row marker blinks. There is no reduced-motion gate. The sweep stops on finished and stopped screens so judges' photographs are clean.",
+    "keyCharacteristics": [
+      "One bordered file on a black ground, divided by 1px rules into named fields",
+      "Condensed 800-weight display numerals against 0.72rem tracked mono labels",
+      "Redaction bars that lift left-to-right behind a glowing green edge when a key is accepted",
+      "Purple only on the active stage; green for cleared, linked, and primary action",
+      "Square corners everywhere except the round status lamp",
+      "Ambient motion runs continuously (user decision), and stops its sweep at rest"
+    ],
+    "rules": [
+      {
+        "name": "The Live Leg Rule",
+        "body": "Purple marks the active stage and nothing else: the live ledger row, the live directive, the armed key dock. If nothing is in play, no purple is on screen.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cleared Is Green Rule",
+        "body": "Green means linked, running, cleared, or \"do this next\" (primary action). Errors and alarms are white, never red: the penalty slab, the lost-link lamp, the paused banner and the whistle all invert to ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Specimen Contrast Rule",
+        "body": "Hierarchy comes from scale jumps, not from mid sizes: enormous condensed numerals, then tiny tracked mono labels. Every label names a real field of the report.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono Means Data Rule",
+        "body": "Anything a judge copies or a player types (times, counts, keys, pins) is set in JetBrains Mono with tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Shadow Rule",
+        "body": "Only the file casts a shadow. Fields, tiles, buttons and rows are flat and ruled.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep purple to the active stage only: live ledger row, live directive, armed key dock.",
+      "Do signal errors, penalties, lost links and the whistle in white ink, inverting to ink-as-paper blocks.",
+      "Do set every scoring number and typed key in JetBrains Mono with tabular numerals.",
+      "Do divide the file with 1px rules (`rule` inside fields, `rule-strong` between fields) instead of separate cards.",
+      "Do reveal information by lifting a redaction bar, not by fading text in.",
+      "Do keep the ambient motion running (user decision) and stop the sweep beam on finished and stopped screens.",
+      "Do keep corners square; the status lamp is the only circle."
+    ],
+    "donts": [
+      "Don't use red for errors; red exists only as a wire swatch.",
+      "Don't reveal which wire is next or which wires are decoys before a stage clears; unrevealed wire lines read \"Wire\" with a dotted run.",
+      "Don't break the file into floating rounded cards or a centred timer with cards around it.",
+      "Don't add shadows beyond the single file shadow.",
+      "Don't raise the hex-traffic canvas above 7.5% alpha at rest; it is texture behind the report, not content."
+    ]
+  }
+}

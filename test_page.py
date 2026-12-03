@@ -1,0 +1,302 @@
+"""Browser test of index.html against a simulated Arduino Uno (optional, for developers).
+
+    pip install playwright
+    python test_page.py            # uses the installed Edge, or Chrome with --chrome
+
+The page is opened from disk (file://), the way a copied folder is used. A fake
+navigator.serial stands in for the USB port. Behind it runs a JS copy of
+trigger_controller.ino (old v1 behaviour or the current one) and of the Uno's
+STK500 bootloader, so the firmware uploader writes and verifies real pages.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+HERE = Path(__file__).resolve().parent
+PAGE_URL = (HERE / "index.html").as_uri()
+CHANNEL = "chrome" if "--chrome" in sys.argv else "msedge"
+
+FAKE_BOARD = r"""
+(() => {
+  const enc = new TextEncoder();
+  const PINS = [2, 4, 6];
+  const B = window.__board = {
+    fw: 1, bootBaud: 115200, wires: [1, 1, 1], order: [4, 2, 6], flash: new Uint8Array(32768).fill(255),
+    flashed: false, buzz: 0, sounds: [], mode: 'off', port: null, line: '', stk: [], bootTimer: null,
+    // ---------- app: JS copy of trigger_controller.ino ----------
+    println(s) { if (this.mode === 'app' && this.port) this.port.emit(enc.encode(s + '\n')); },
+    resetGame() {
+      Object.assign(this, {running: false, waiting: false, used: false, stages: 3, idx: 0, counted: new Set()});
+      this.println('RESET'); if (this.fw >= 2) this.println('FW:' + this.fw);
+      this.println('ORDER:' + this.order.join(',')); this.println('WIRES:' + this.wires.join('')); this.println('READY_TO_START');
+    },
+    promote() {
+      if (!this.running || this.waiting || this.idx >= this.stages) return;
+      const next = this.order[this.idx];
+      if (!this.wires[PINS.indexOf(next)]) { this.counted.add(next); this.waiting = true; this.println(`WIRE_OK:${this.idx + 1}:${next}`); }
+    },
+    command(c) {
+      let m;
+      if (c === 'RESET') this.resetGame();
+      else if (c === 'BUZZ') this.buzz++;
+      else if (this.fw >= 5 && /^SND:(KEY|TRAP|WRONG|OK|WIN|START)$/.test(c)) this.sounds.push(c.slice(4));
+      else if ((m = /^SET:(\d),(\d),(\d)$/.exec(c))) {
+        if (this.fw < 2 && this.running) return this.println('ERROR:BUSY');
+        this.order = m.slice(1).map(Number); this.resetGame();
+      } else if ((m = /^START(?::([23]))?$/.exec(c))) {
+        if (this.running) return this.println('ERROR:ALREADY_RUNNING');
+        if (this.used) return this.println('ERROR:RESET_REQUIRED');
+        const out = PINS.find((p, i) => !this.wires[i]);
+        if (out) return this.println('ERROR:WIRE_OPEN:' + out);
+        Object.assign(this, {stages: +(m[1] || 3), running: true, used: true, counted: new Set()});
+        this.println('STARTED:' + this.stages);
+      } else if ((m = /^ACK:([123])$/.exec(c))) {
+        const st = +m[1];
+        if (st === this.idx && !this.waiting && st >= 1) { this.println('CODE_ACCEPTED:' + st); return; }
+        if (!this.running || !this.waiting || st !== this.idx + 1) return this.println('ERROR:ACK_NOT_EXPECTED');
+        this.waiting = false; this.idx++; this.println('CODE_ACCEPTED:' + st);
+        if (this.idx >= this.stages) { this.running = false; this.println('ALL_CLEAR'); return; }
+        this.promote();
+      } else this.println('ERROR:UNKNOWN_COMMAND');
+    },
+    pull(pin) {
+      const i = PINS.indexOf(pin); if (!this.wires[i]) return; this.wires[i] = 0;
+      if (!this.running) return this.println('WIRES:' + this.wires.join(''));
+      if (this.counted.has(pin)) return;
+      this.counted.add(pin);
+      if (!this.waiting && this.idx < this.stages && pin === this.order[this.idx]) { this.waiting = true; this.println(`WIRE_OK:${this.idx + 1}:${pin}`); }
+      else this.println('WRONG_WIRE:' + pin);
+    },
+    plug(pin) { this.wires[PINS.indexOf(pin)] = 1; if (!this.running) this.println('WIRES:' + this.wires.join('')); },
+    // ---------- reset: bootloader window, then the app boots ----------
+    reboot() {
+      clearTimeout(this.bootTimer); this.mode = 'boot'; this.stk = [];
+      this.bootTimer = setTimeout(() => this.startApp(), 700);
+    },
+    startApp() { clearTimeout(this.bootTimer); this.mode = 'app'; this.line = ''; this.println('READY'); this.resetGame(); },
+    // ---------- STK500v1 bootloader ----------
+    stkByte(x) {
+      if (this.port.baud !== this.bootBaud) return;      // wrong speed: bootloader hears noise
+      const s = this.stk; s.push(x);
+      const need = {0x30: 2, 0x75: 2, 0x50: 2, 0x51: 2, 0x55: 4, 0x74: 5}[s[0]] ?? (s[0] === 0x64 ? (s.length >= 3 ? 5 + ((s[1] << 8) | s[2]) : 99) : 2);
+      if (s.length < need) return;
+      this.stk = [];
+      if (s[s.length - 1] !== 0x20) return;
+      clearTimeout(this.bootTimer); this.bootTimer = setTimeout(() => this.startApp(), 1000);   // optiboot watchdog
+      const ok = (data = []) => this.port.emit(Uint8Array.from([0x14, ...data, 0x10]));
+      switch (s[0]) {
+        case 0x30: case 0x50: ok(); break;
+        case 0x75: ok([0x1E, 0x95, 0x0F]); break;
+        case 0x55: this.addr = ((s[2] << 8) | s[1]) * 2; ok(); break;
+        case 0x64: this.flash.set(s.slice(4, s.length - 1), this.addr); ok(); break;
+        case 0x74: ok(Array.from(this.flash.subarray(this.addr, this.addr + ((s[1] << 8) | s[2])))); break;
+        case 0x51: ok(); this.flashed = true; this.fw = typeof FIRMWARE !== 'undefined' ? FIRMWARE.version : 2; clearTimeout(this.bootTimer); this.bootTimer = setTimeout(() => this.startApp(), 30); break;
+      }
+    },
+    rx(bytes) {
+      for (const x of bytes) {
+        if (this.mode === 'boot') this.stkByte(x);
+        else if (this.mode === 'app') {
+          if (this.port.baud !== 115200) continue;
+          const ch = String.fromCharCode(x);
+          if (ch === '\n' || ch === '\r') { const l = this.line.trim(); this.line = ''; if (l) this.command(l); }
+          else this.line += ch;
+        }
+      }
+    },
+  };
+  class FakePort {
+    async open({baudRate}) {
+      if (this.isOpen) throw new DOMException('Failed to open serial port.', 'InvalidStateError');
+      this.isOpen = true; this.baud = baudRate; this.dtr = true;
+      this.readable = new ReadableStream({start: c => { this.ctl = c; }});
+      this.writable = new WritableStream({write: chunk => B.rx(chunk)});
+      B.port = this; B.reboot();                           // opening the port asserts DTR: the board resets
+    }
+    emit(bytes) { if (this.isOpen) try { this.ctl.enqueue(bytes); } catch (_) {} }
+    async setSignals({dataTerminalReady}) { if (this.dtr === false && dataTerminalReady) B.reboot(); this.dtr = dataTerminalReady; }
+    async close() { this.isOpen = false; try { this.ctl.close(); } catch (_) {} B.port = null; }
+    getInfo() { return {usbVendorId: 0x1a86, usbProductId: 0x7523}; }
+  }
+  const port = new FakePort();
+  Object.defineProperty(navigator, 'serial', {value: {requestPort: async () => port, getPorts: async () => [port]}});
+})();
+"""
+
+failures = []
+
+
+def check(cond, msg):
+    print(("  ok   " if cond else "  FAIL ") + msg)
+    if not cond:
+        failures.append(msg)
+
+
+def new_page(browser, fake=True, fw=1, boot_baud=115200):
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("dialog", lambda d: d.accept())
+    if fake:
+        page.add_init_script(FAKE_BOARD + f"\nwindow.__board.fw = {fw}; window.__board.bootBaud = {boot_baud};")
+    page.goto(PAGE_URL)
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.errors = errors
+    return page
+
+
+def text(page, sel):
+    return page.text_content(sel).strip()
+
+
+def connect(page, manual):
+    page.click(f".mbtn[data-m='{manual}']")
+    page.click("#connect")
+    page.wait_for_function(f"document.getElementById('pickHint').textContent.includes('Board loaded with manual {manual}')", timeout=8000)
+    page.wait_for_function("!document.getElementById('start').disabled", timeout=4000)
+
+
+def key(page, word):
+    page.wait_for_selector("#modal.open:not(.granted):not(.trapped)", timeout=5000)
+    page.wait_for_function("!document.getElementById('keyInput').disabled")
+    page.type("#keyInput", word)            # letter by letter, like a player
+    page.press("#keyInput", "Enter")
+
+
+def wait_modal_closed_or_next(page):
+    page.wait_for_function("!document.querySelector('#modal').classList.contains('granted') && !document.querySelector('#modal').classList.contains('trapped')", timeout=5000)
+
+
+def main():
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=CHANNEL)
+
+        print("Opened from disk (file://), no fake port")
+        page = new_page(browser, fake=False)
+        info = page.evaluate("({serial: 'serial' in navigator, secure: isSecureContext, fw: typeof FIRMWARE !== 'undefined' && FIRMWARE.version, teams: TEAMS.length})")
+        check(info["serial"] and info["secure"], "Web Serial is available on file://")
+        fw_now = info["fw"]
+        check(fw_now >= 3 and info["teams"] == 7, f"bundled firmware v{fw_now} and 7 manuals load")
+        page.evaluate("document.fonts.ready")
+        check(page.evaluate("document.fonts.check('800 20px \"Barlow Condensed\"') && document.fonts.check('700 20px \"JetBrains Mono\"')"), "fonts load from disk")
+        check(not page.errors, "no script errors")
+
+        print("Hex parser")
+        bad = page.evaluate("""() => ['', ':10000000FF', ':0400000001020304F1\\n', ':020000000102FB\\n'].map(t => { try { flasher.parseHex(t); return 'accepted'; } catch (e) { return e.message; } })""")
+        check(all(b != "accepted" for b in bad[:3]), "rejects empty, broken and unterminated HEX")
+        good = page.evaluate("flasher.parseHex(FIRMWARE.hex).bytes")
+        check(good == page.evaluate("FIRMWARE.bytes"), f"bundled HEX parses to {good} bytes")
+        page.context.close()
+
+        for boot_baud in (115200, 57600):
+            print(f"Firmware upload to an old-firmware board (bootloader at {boot_baud})")
+            page = new_page(browser, fw=1, boot_baud=boot_baud)
+            connect(page, 3)
+            page.wait_for_function("document.getElementById('linkText').textContent.includes('fw v1')", timeout=4000)
+            check(text(page, "#fwOpen") == "Update firmware", "old firmware is flagged")
+            page.click("#fwOpen")
+            page.click("#fwGo")
+            page.wait_for_function("document.getElementById('fwStatus').textContent.includes('Board linked')", timeout=20000)
+            same = page.evaluate("(() => { const img = flasher.parseHex(FIRMWARE.hex).image; const f = window.__board.flash; return img.every((b, i) => f[i] === b); })()")
+            check(same, "flash holds exactly the bundled image")
+            page.wait_for_function(f"document.getElementById('linkText').textContent.includes('fw v{fw_now}')", timeout=8000)
+            check(True, f"board relinked and reports fw v{fw_now}")
+            page.wait_for_function("document.getElementById('pickHint').textContent.includes('Board loaded with manual 3')", timeout=8000)
+            check(True, "manual 3 resent after the upload")
+            check(not page.errors, "no script errors")
+            page.context.close()
+
+        for fw in (1, 2):
+            print(f"Whistle, then the next team (board firmware v{fw})")
+            page = new_page(browser, fw=fw)
+            connect(page, 1)
+            page.click("#start")
+            page.wait_for_selector("#whistle:not(.hidden)")
+            page.evaluate("window.__board.pull(6)")        # out of order; a pop-up is open at the whistle
+            page.wait_for_selector("#modal.open")
+            page.click("#mWhistle")
+            page.click(".mbtn[data-m='2']")
+            page.wait_for_function("document.getElementById('pickHint').textContent.includes('Board loaded with manual 2')", timeout=8000)
+            page.evaluate("window.__board.plug(6)")
+            page.wait_for_function("!document.getElementById('start').disabled", timeout=4000)
+            check(True, "next manual loads and Start unlocks")
+            print(f"Reset during a running round (v{fw})")
+            page.click("#start")
+            page.wait_for_selector("#whistle:not(.hidden)")
+            page.click("#reset")
+            page.wait_for_function("!document.getElementById('start').disabled", timeout=8000)
+            check(text(page, "#pickHint") == "Board loaded with manual 2.", "board re-armed after Reset")
+            check(not page.errors, "no script errors")
+            page.context.close()
+
+        print("Early wire on the board: promotion waits behind its trap (firmware with sound effects)")
+        page = new_page(browser, fw=5)
+        connect(page, 1)                                   # D4, D2, D6 · MANGO PIXEL GECKO
+        page.click("#start")
+        page.wait_for_selector("#whistle:not(.hidden)")
+        page.evaluate("window.__board.pull(4)")
+        page.wait_for_selector("#modal.open")
+        page.evaluate("window.__board.pull(2)")            # stage 2 wire, too early
+        page.wait_for_function("document.getElementById('mStage').textContent.includes('1 more cut')")
+        key(page, "MANGO")
+        page.wait_for_selector("#modal.granted")
+        wait_modal_closed_or_next(page)
+        check(text(page, "#mLine") == "Line D2 cut" and "more cut" not in text(page, "#mStage"), "only the trap pop-up shows; nothing reveals D2 early")
+        check(page.get_attribute("#node2", "data-state") == "cut-wait", "D2 looks like any cut line")
+        key(page, "PIXEL")
+        page.wait_for_selector("#modal.trapped")
+        wait_modal_closed_or_next(page)
+        check(text(page, "#tWires") == "1", "early D2 charged once as a trap")
+        check(page.get_attribute("#node2", "data-state") == "cut-wait", "D2 now asks for the stage 2 key")
+        key(page, "PIXEL")
+        page.wait_for_selector("#modal.granted")
+        wait_modal_closed_or_next(page)
+        page.evaluate("window.__board.pull(6)")
+        key(page, "GECKO")
+        page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
+        check(text(page, "#rW") == "1" and text(page, "#rK") == "0", "finished: 1 wrong line, 0 wrong keys")
+        snd = page.evaluate("window.__board.sounds")
+        check(snd.count("KEY") == 20 and snd.count("TRAP") == 1 and "WRONG" not in snd,
+              f"board sounds: a tick per typed letter, one wrong-pin sound ({snd.count('KEY')} KEY, {snd.count('TRAP')} TRAP)")
+        check(not page.errors, "no script errors")
+        page.context.close()
+
+        print("Same early wire in the demo (used to get stuck)")
+        page = new_page(browser)
+        page.click(".mbtn[data-m='1']")
+        page.click("#demo")
+        page.click("#start")
+        page.click("#node4")
+        page.wait_for_selector("#modal.open")
+        page.evaluate("document.getElementById('node2').click()")   # under the pop-up, like a second real pull
+        key(page, "MANGO")
+        page.wait_for_selector("#modal.granted")
+        wait_modal_closed_or_next(page)
+        key(page, "PIXEL")                                # trap
+        page.wait_for_selector("#modal.trapped")
+        wait_modal_closed_or_next(page)
+        key(page, "PIXEL")                                # promoted stage 2
+        page.wait_for_selector("#modal.granted")
+        wait_modal_closed_or_next(page)
+        page.click("#node6")
+        key(page, "GECKO")
+        page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
+        check(True, "demo round finishes")
+        check(not page.errors, "no script errors")
+        page.context.close()
+
+        browser.close()
+
+    if failures:
+        print(f"FAIL: {len(failures)} check(s) failed")
+        sys.exit(1)
+    print("PASS: page from disk, firmware upload (both bootloaders), whistle and reset recovery, early-wire promotion, demo")
+
+
+if __name__ == "__main__":
+    main()
