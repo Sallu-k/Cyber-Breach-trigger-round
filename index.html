@@ -182,6 +182,8 @@ button,input{font:inherit;color:inherit}
 .timer .colon{display:inline-block;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:.18}}
 .timer.frozen{color:var(--ink)}
+.timer.over{color:var(--ink);font-size:clamp(4.2rem,min(9.6vw,18vh),9.2rem)}
+.timer.over:not(.frozen){animation:blinkSoft 1s steps(2) infinite}
 .timer.frozen .colon{animation:none}
 .timer.shake{animation:shake .42s var(--ease-out)}
 @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
@@ -208,6 +210,9 @@ button,input{font:inherit;color:inherit}
 .short input:checked{background:var(--green);border-color:var(--green)}
 .short input:checked::after{content:"";width:8px;height:4px;border-left:2px solid #02130a;border-bottom:2px solid #02130a;transform:translateY(-1px) rotate(-45deg)}
 .short input:disabled{opacity:.4;cursor:not-allowed}
+.limit{display:flex;align-items:center;gap:8px;font:700 .72rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.limit input{width:3.6rem;background:var(--sheet-2);border:1px solid var(--rule-strong);padding:7px 6px;font:700 .85rem/1 var(--mono);color:var(--ink);text-align:center}
+.limit input:disabled{opacity:.4;cursor:not-allowed}
 .startwhy{margin:0;font:700 .78rem/1.4 var(--mono);color:var(--ink);letter-spacing:.02em}
 .startwhy:empty{display:none}
 
@@ -408,8 +413,8 @@ button,input{font:inherit;color:inherit}
   </section>
 
   <section class="clock" aria-labelledby="clockLabel">
-    <span class="field-label" id="clockLabel">Breach clock · penalties included</span>
-    <output class="timer" id="timer" aria-live="off">00<span class="colon">:</span>00</output>
+    <span class="field-label" id="clockLabel">Time to server crash · penalties taken off</span>
+    <output class="timer" id="timer" aria-live="off">20<span class="colon">:</span>00</output>
     <dl class="tally">
       <div><dt>Elapsed</dt><dd id="tElapsed">00:00</dd></div>
       <div><dt>Penalty</dt><dd id="tPenalty">+00:00</dd></div>
@@ -424,13 +429,14 @@ button,input{font:inherit;color:inherit}
       <div><dt>Stage 3</dt><dd id="rL3">--:--</dd></div>
       <div><dt>Wrong lines</dt><dd id="rW">0</dd></div>
       <div><dt>Wrong keys</dt><dd id="rK">0</dd></div>
-      <div class="fin"><dt>Final time</dt><dd id="rF">--:--</dd></div>
+      <div class="fin"><dt id="rFLabel">Time left</dt><dd id="rF">--:--</dd></div>
     </dl>
     <div class="clockops">
       <button class="btn primary" id="start" type="button" disabled>Start clock</button>
       <button class="btn whistle hidden" id="whistle" type="button">Stop at whistle</button>
       <button class="btn ghost hidden" id="undo" type="button" title="Coordinator: double-click to undo the last step">Undo · double-click</button>
       <label class="short"><input type="checkbox" id="shortGame"> Short game · 2 stages</label>
+      <label class="limit">Clock <input type="number" id="limitMin" min="1" max="99" step="1" value="20" aria-label="Clock length in minutes"> min</label>
     </div>
     <p class="startwhy" id="startWhy" aria-live="polite"></p>
   </section>
@@ -451,7 +457,7 @@ button,input{font:inherit;color:inherit}
   </details>
 </main>
 
-<div class="slab" id="slab" aria-hidden="true">+30 s<small id="slabWhy">penalty</small></div>
+<div class="slab" id="slab" aria-hidden="true"><span id="slabMain">+30 s</span><small id="slabWhy">penalty</small></div>
 <div class="alarm" id="alarm" role="alert"><div class="alarm-box"><small>+30 s penalty</small><b>Wrong wire</b><span id="alarmWhy"></span></div></div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
@@ -521,6 +527,8 @@ const S = {
   plugged: {},           // pin -> true/false, from the board's WIRES line
   clearTimes: [null, null, null],
   wireErr: 0, keyErr: 0, penalty: 0,
+  limit: 20 * 60,        // seconds on the clock at the start; it counts down, and below zero is overtime
+  overtime: false,
   elapsedMs: 0, startedAt: 0,
   pendingAck: 0, ackTimer: null,
   fw: null,              // firmware version the linked board reported (1 = old sketch without FW:)
@@ -531,8 +539,9 @@ const FW_BUNDLED = typeof FIRMWARE !== 'undefined' ? FIRMWARE : null;
 
 /* ---------- time ---------- */
 const elapsedSec = () => Math.floor((S.elapsedMs + (S.mode === 'running' ? Date.now() - S.startedAt : 0)) / 1000);
-const clock = () => elapsedSec() + S.penalty;
-const fmt = n => { n = Math.max(0, n | 0); return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); };
+// The clock counts down from S.limit. Penalties come off it. Below zero is overtime (shown as -MM:SS).
+const clock = () => S.limit - elapsedSec() - S.penalty;
+const fmt = n => { n |= 0; const a = Math.abs(n); return (n < 0 ? '-' : '') + String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0'); };
 function freeze() { if (S.mode === 'running') { S.elapsedMs += Date.now() - S.startedAt; S.startedAt = Date.now(); } }
 
 /* ---------- sound (screen side; the board has its own buzzer) ---------- */
@@ -603,6 +612,11 @@ function paintTimer() {
   const mm = fmt(clock()).split(':');
   $('timer').innerHTML = mm[0] + '<span class="colon">:</span>' + mm[1];
   $('timer').classList.toggle('frozen', ['finished', 'stopped', 'paused'].includes(S.mode));
+  const over = clock() < 0;
+  $('timer').classList.toggle('over', over);
+  $('clockLabel').textContent = over ? 'Overtime · server down · this time counts against you' : 'Time to server crash · penalties taken off';
+  if (over && !S.overtime && S.mode === 'running') overtimeMoment();
+  S.overtime = over;
   $('tElapsed').textContent = fmt(elapsedSec());
   $('tPenalty').textContent = '+' + fmt(S.penalty);
   $('tPenalty').classList.toggle('hot', S.penalty > 0);
@@ -665,7 +679,7 @@ function paintKeys() {
     $('kc' + i).style.setProperty('--c', STAGE_COLORS[i]);
     $('kline' + i).textContent = st === 'cleared' ? `Line D${S.order[i]}` : K_TEXT[st];
     const t = S.clearTimes[i];
-    $('at' + i).innerHTML = t === null ? (st === 'void' ? 'short game' : 'cleared --:--') : 'cleared <b>' + fmt(t) + '</b>';
+    $('at' + i).innerHTML = t === null ? (st === 'void' ? 'short game' : 'cleared --:--') : 'cleared at <b>' + fmt(t) + '</b> left';
     const bar = $('bar' + i);
     if (st !== 'cleared' && bar.classList.contains('lift')) { bar.classList.remove('lift', 'open'); $('word' + i).textContent = ''; }
     if (st === 'cleared' && !bar.classList.contains('lift')) {
@@ -711,6 +725,7 @@ function paintControls() {
   $('undo').classList.toggle('hidden', !canUndo());
   $('mUndo').classList.toggle('hidden', !canUndo());
   $('shortGame').disabled = !idleish;
+  $('limitMin').disabled = !idleish;
   $('reset').disabled = S.link === 'none' && m === 'idle';
   $('demo').disabled = S.link === 'board' || !idleish || S.flashing;
   $('connect').disabled = S.link === 'board' || S.link === 'demo' && !idleish || S.flashing;
@@ -761,6 +776,7 @@ function paintReport() {
   if (!show) return;
   for (let i = 0; i < 3; i++) $('rL' + (i + 1)).textContent = i >= S.stages ? 'n/a' : S.clearTimes[i] === null ? '--:--' : fmt(S.clearTimes[i]);
   $('rW').textContent = S.wireErr; $('rK').textContent = S.keyErr; $('rF').textContent = fmt(clock());
+  $('rFLabel').textContent = clock() < 0 ? 'Overtime' : 'Time left';
 }
 
 function render() {
@@ -779,12 +795,21 @@ function segFx(i) {
   setTimeout(() => s.classList.remove('fx-break'), 900);
 }
 function penaltyMoment(why, kind) {
-  const slab = $('slab'); $('slabWhy').textContent = why;
+  const slab = $('slab'); $('slabMain').textContent = '+30 s'; $('slabWhy').textContent = why;
   slab.classList.remove('go'); void slab.offsetWidth; slab.classList.add('go');
   const t = $('timer'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
   traffic.alarm = performance.now();
   // Firmware v8+ buzzes by itself the moment a wrong wire comes out; older boards are asked to.
   if (kind === 'wire') { sfx.trap(); if (!(S.fw >= 8)) boardSound('TRAP'); } else { sfx.wrong(); boardSound('WRONG'); }
+}
+// The clock just ran out. The round goes on in overtime (negative time), so judges can still rank it.
+function overtimeMoment() {
+  log('Clock ran out · overtime from here');
+  setTimeout(() => {                             // after a +30 s slab, if a penalty caused it
+    const slab = $('slab'); $('slabMain').textContent = 'Server down'; $('slabWhy').textContent = 'overtime · keep going';
+    slab.classList.remove('go'); void slab.offsetWidth; slab.classList.add('go');
+  }, 1800);
+  traffic.alarm = performance.now();
 }
 function alarmMoment(why) {
   const a = $('alarm'); $('alarmWhy').textContent = why;
@@ -803,7 +828,7 @@ function resetRound() {
   undoStack.length = 0;
   clearTimeout(confirmTimer); toConfirm = []; confirming = null;
   Object.assign(S, {accepted: 0, waiting: false, resolving: false, queue: [], killStage: {}, badKind: {}, wrongNote: null, cut: {}, clearTimes: [null, null, null],
-    wireErr: 0, keyErr: 0, penalty: 0, elapsedMs: 0, startedAt: 0, pendingAck: 0, ackTimer: null});
+    wireErr: 0, keyErr: 0, penalty: 0, overtime: false, elapsedMs: 0, startedAt: 0, pendingAck: 0, ackTimer: null});
   $('tWires').textContent = '0'; $('tKeys').textContent = '0';
   $('stamp').className = 'stamp'; $('keyInput').value = ''; typedLen = 0;
   $('modal').classList.remove('granted', 'wrong', 'trapped');
@@ -812,7 +837,7 @@ function resetRound() {
 
 function startClock() {
   S.mode = 'running'; S.startedAt = Date.now(); S.elapsedMs = 0;
-  log(`Clock started · manual ${team.manual} · ${S.stages} stages`);
+  log(`Clock started · manual ${team.manual} · ${S.stages} stages · ${fmt(S.limit)} on the clock`);
   liveDirective(); render();
 }
 
@@ -850,6 +875,9 @@ function registerWire(stage, pin) {
   S.queue.push({pin, kind: 'ok', stage});
   log(`Line D${pin} cut at ${fmt(clock())}`);
   nodeFx(pin, 'sever'); sfx.cut();
+  // The buzzer confirms a right pull (the PC may have no speakers, and one player is blindfolded).
+  // Firmware v8 chirps by itself; older boards are asked to play their two-note chirp.
+  if (!(S.fw >= 8)) boardSound('START');
   traffic.pulse = performance.now();
   liveDirective(); render();
 }
@@ -922,9 +950,9 @@ function finishRound() {
   const fb = $('finalBar');
   $('finalWord').textContent = team.final;
   S.fxTimers.push(setTimeout(() => { fb.classList.add('lift'); sfx.final(); S.fxTimers.push(setTimeout(() => fb.classList.add('open'), 1000)); }, 1300));
-  S.fxTimers.push(setTimeout(() => stampMoment('Breach<br>contained', 'final ' + fmt(clock())), 2100));
+  S.fxTimers.push(setTimeout(() => stampMoment('Breach<br>contained', clock() < 0 ? 'overtime ' + fmt(clock()) : fmt(clock()) + ' left'), 2100));
   say('Round complete', 'Judges: photograph this screen and copy the boxed line onto the scoresheet.');
-  log(`BREACH CONTAINED · manual ${team.manual} · final time ${fmt(clock())} · code ${team.final}`);
+  log(`BREACH CONTAINED · manual ${team.manual} · ${clock() < 0 ? 'overtime' : 'time left'} ${fmt(clock())} · code ${team.final}`);
 }
 
 function hardStop() {
@@ -980,9 +1008,10 @@ function undoLast() {
   liveDirective(); render();
 }
 // Put the board in the page's state. The mask marks wires that are used up; a wire pulled
-// out of order is left unmarked, so it counts again once pushed back in and pulled.
+// out of order (or while the USB was out) is left unmarked, so it counts again once pushed back in and pulled.
 function sendState() {
-  const mask = WIRE_PINS.map(p => S.cut[p] && !earlyOut(p) ? '1' : '0').join('');
+  const again = p => earlyOut(p) || S.cut[p] === 'out' && toPlay(p);   // must go back in and be pulled in its turn
+  const mask = WIRE_PINS.map(p => S.cut[p] && !again(p) ? '1' : '0').join('');
   return send(`STATE:${S.stages}:${S.accepted}:${S.waiting ? 1 : 0}:${mask}`).catch(() => {});
 }
 let undoHintTimer = null;
@@ -1060,26 +1089,32 @@ function boardPull(kind, pin, stage) {
   // a real pull can't arrive this soon (the board ignores the wires while a sound plays).
   if (kind === 'ok' && Date.now() - acceptedAt < 400) {
     log(`Ignored D${pin}: reported by the board with no pull (firmware v${S.fw}; update to v8)`);
-    sendState(); return;
+    sendState(); boardSound('OK'); return;
   }
   if (!(S.fw >= 7)) return kind === 'ok' ? registerWire(stage, pin) : wrongWire(pin);   // no STATE before v7: can't ask
   toConfirm = toConfirm.filter(q => q.pin !== pin); toConfirm.push({kind, pin, stage});
   clearTimeout(confirmTimer);
-  confirmTimer = setTimeout(() => {
-    const list = toConfirm; toConfirm = [];
-    if (S.mode !== 'running' || S.link !== 'board') return;
-    confirming = list; sendState();            // the board answers with WIRES: its wires right now
-  }, CONFIRM_MS);
+  confirmTimer = setTimeout(askWires, CONFIRM_MS);
+}
+function askWires() {
+  if (S.mode !== 'running' || S.link !== 'board') { toConfirm = []; return; }
+  // A word is on its way to the board: wait for its answer, or STATE would undo it on the board.
+  if (S.pendingAck) { confirmTimer = setTimeout(askWires, 150); return; }
+  confirming = toConfirm; toConfirm = [];
+  sendState();                                 // the board answers with WIRES: its wires right now
 }
 function confirmPulls(bits) {
   const list = confirming; confirming = null;
   let real = false;
+  heldSounds = [];                               // the buzzer plays after the board has its new state
   for (const q of list) {
     if (bits[WIRE_PINS.indexOf(q.pin)] === '1') { log(`Ignored a flicker on D${q.pin}: the wire is still plugged in`); continue; }
     real = true;
     if (q.kind === 'ok') registerWire(q.stage, q.pin); else wrongWire(q.pin);
   }
+  const sounds = heldSounds; heldSounds = null;
   if (real && S.link === 'board') sendState();   // the board follows what was counted
+  sounds.forEach(boardSound);
 }
 
 /* ---------- serial link ---------- */
@@ -1090,8 +1125,10 @@ async function send(cmd, quiet = false) {
 }
 
 // Sound effects on the board's buzzer (firmware v5+). Older firmware only knows BUZZ.
+let heldSounds = null;                           // while set, board sounds wait (STATE stops any sound playing)
 function boardSound(name) {
   if (S.link !== 'board' || !writer) return;
+  if (heldSounds) { heldSounds.push(name); return; }
   if (S.fw >= 5) send('SND:' + name, name === 'KEY').catch(() => {});
   else if (name === 'TRAP' || name === 'WRONG') send('BUZZ').catch(() => {});
 }
@@ -1303,6 +1340,11 @@ $('keyInput').addEventListener('input', e => {
 });
 $('cells').addEventListener('click', () => $('keyInput').focus());
 $('shortGame').addEventListener('change', e => { S.stages = e.target.checked ? 2 : 3; render(); });
+$('limitMin').addEventListener('change', e => {
+  const v = Math.round(+e.target.value);            // blank or not a number: keep the current length
+  const m = e.target.value.trim() === '' || !Number.isFinite(v) ? S.limit / 60 : Math.min(99, Math.max(1, v));
+  e.target.value = m; S.limit = m * 60; localStorage.setItem('cb-minutes', m); render();
+});
 $('sound').addEventListener('click', e => { const on = sfx.toggle(); e.target.textContent = on ? 'Sound on' : 'Sound off'; e.target.setAttribute('aria-pressed', String(on)); });
 
 $('reset').addEventListener('click', async () => {
@@ -1585,6 +1627,7 @@ for (const t of TEAMS) {
 }
 team = TEAMS.find(t => t.manual === +localStorage.getItem('cb-manual')) || null;
 if (team) { S.order = team.order.slice(); say(`Manual ${team.manual} selected`, 'Press Connect board, or Demo to try it without a board.'); }
+{ const m = +localStorage.getItem('cb-minutes'); if (m >= 1 && m <= 99) { S.limit = m * 60; $('limitMin').value = m; } }
 buildNodes(); buildKeys(); render();
 setInterval(paintTimer, 200);
 autoLink('page opened');

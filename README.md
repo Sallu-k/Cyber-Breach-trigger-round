@@ -8,7 +8,8 @@ Each team gets a printed manual (1–7) giving the **3 wires to pull, in order**
 - Type the word. Typing and Backspace are free; nothing counts until **Enter**. Enter with fewer than 5 letters does nothing.
 - Right word: the line is killed and glows in its stage colour (**1 cyan, 2 amber, 3 magenta**), and the next stage starts. After the last word the final code is revealed under **BREACH CONTAINED**.
 - **+30 s at once** for a **fake wire** or a right wire pulled **out of order**: the buzzer sounds and the screen flashes **WRONG WIRE** the moment it comes out. There is no pop-up and nothing to type for it.
-- **+30 s** on Enter for a wrong 5-letter word. The clock counts up; the lowest final time wins.
+- **+30 s** on Enter for a wrong 5-letter word. The clock counts **down** from 20:00 to the server crash, and each penalty takes 30 s off it. The team with the **most time left** wins.
+- **Overtime:** at 00:00 the round does not stop. The clock goes negative (`-01:25`) and keeps counting, so late teams can still be ranked: less overtime ranks higher, and any team with time left ranks above every team in overtime.
 
 ### When a wire is wrong
 
@@ -74,10 +75,11 @@ That's the only upload: team orders are sent over USB serial by the page, so the
 3. Click the team's **manual number** (1–7). The hint reads "Board loaded with manual N". The page remembers the last manual after a reload.
 4. Check the map: all five lights should be green. An unplugged wire shows **Not plugged in** and Start stays locked until it's back in.
 5. Optional: tick **Short game · 2 stages** (fallback C in the event plan).
-6. **Start clock** on the host signal.
-7. At the minute-38 whistle press **Stop at whistle** (the pop-up has its own coordinator button). Finished teams freeze on their own. The page also ends the round on the board, so the next manual loads straight away.
-8. Photograph the screen and copy the boxed line (stage times, wrong lines, wrong keys, final time) onto the scoresheet.
-9. **Reset** (asks for confirmation) or pick the next team's manual.
+6. Optional: set **Clock … min** (default 20; the page remembers it). It can only be changed before the round starts.
+7. **Start clock** on the host signal.
+8. At the minute-38 whistle press **Stop at whistle** (the pop-up has its own coordinator button). Finished teams freeze on their own. The page also ends the round on the board, so the next manual loads straight away.
+9. Photograph the screen and copy the boxed line onto the scoresheet: the time left when each stage was cleared, wrong lines, wrong keys, and the time left at the end (or the overtime, shown negative).
+10. **Reset** (asks for confirmation) or pick the next team's manual.
 
 **USB knocked out mid-round?** The clock freezes and a banner appears. Plug it back in: the page relinks on its own (or press **Reconnect board**), resends the manual's order, and the round resumes at the same stage and time. Wires pulled while unplugged show as "Out · unseen" with no penalty.
 
@@ -95,18 +97,18 @@ The clock is never wound back, only penalties. The board is told the same state 
 
 **Demo (no board):** pick a manual, press **Demo**, then **Start clock**, and click the lines on the map to pull them.
 
-**Sound effects** (on the board's buzzer, and in the page unless **Sound off**):
+**Sound effects.** Every cue is on the board's buzzer, so the round plays fully on a PC with no speakers (the page repeats them through the PC's sound when it has any, unless **Sound off**):
 
 | When | Sound |
 |---|---|
 | Start clock | two-note chirp |
+| The right wire comes out | short two-note chirp: now type the word |
 | Each letter typed | short tick (the same for every letter, so it never gives the word away) |
 | A fake wire or a wire out of order comes out | falling three-note "wrong pin" sound, at once |
 | Enter on a wrong word | two low buzzes |
 | Right word | a rising note per letter, then a reward chime |
 | Last word (breach contained) | victory tune |
 
-The right wire makes no board sound when pulled.
 
 **Transmission log:** it shows the raw board messages. Keep it collapsed while teams play.
 

@@ -47,7 +47,13 @@ FAKE_BOARD = r"""
       else if (this.fw >= 7 && (m = /^STATE:([23]):(\d):([01]):([01]{5})$/.exec(c))) {
         Object.assign(this, {stages: +m[1], idx: +m[2], waiting: m[3] === '1', running: true, used: true,
           counted: new Set(PINS.filter((p, i) => m[4][i] === '1'))});
-        this.states.push(c); this.println('STATE_OK'); this.println('WIRES:' + this.wires.join(''));
+        this.states.push(c); this.sounds.push('STOP'); this.println('STATE_OK'); this.println('WIRES:' + this.wires.join(''));
+      }
+      else if ((m = /^RESUME:([23]):([012]):([01])$/.exec(c))) {      // after a USB reconnect
+        Object.assign(this, {stages: +m[1], idx: +m[2], waiting: m[3] === '1', running: true, used: true,
+          counted: new Set(PINS.filter((p, i) => !this.wires[i]))});
+        this.println(`RESUMED:${this.idx}:${this.waiting ? 1 : 0}`); this.println('WIRES:' + this.wires.join(''));
+        if (this.fw < 8) this.promote();
       }
       else if ((m = /^SET:(\d+),(\d+),(\d+)$/.exec(c))) {
         if (this.fw < 2 && this.running) return this.println('ERROR:BUSY');
@@ -431,6 +437,33 @@ def main():
         key(page, "GECKO")
         page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
         check(text(page, "#rW") == "2", "demo round finishes with 2 wrong lines")
+        check(not page.errors, "no script errors")
+        page.context.close()
+
+        print("Countdown clock and overtime (demo)")
+        page = new_page(browser)
+        check(text(page, "#timer") == "20:00", "the clock starts at 20:00")
+        page.fill("#limitMin", "1")
+        page.press("#limitMin", "Tab")
+        check(text(page, "#timer") == "01:00", "the clock length can be set (1 minute)")
+        page.click(".mbtn[data-m='1']")
+        page.click("#demo")
+        page.click("#start")
+        page.click("#node6")                              # fake: 30 s off
+        page.wait_for_function("document.getElementById('tWires').textContent === '1'")
+        check(text(page, "#timer") <= "00:30" and not text(page, "#timer").startswith("-"), "a penalty takes 30 s off the clock")
+        page.click("#node10")                             # second fake: the clock is out
+        page.wait_for_function("document.getElementById('tWires').textContent === '2'")
+        page.wait_for_function("document.getElementById('timer').textContent.startsWith('-')", timeout=4000)
+        check("over" in page.get_attribute("#timer", "class") and text(page, "#clockLabel").startswith("Overtime"), "below zero the clock shows negative overtime")
+        for pin, word in ((4, "MANGO"), (2, "PIXEL"), (8, "GECKO")):
+            page.click(f"#node{pin}")
+            key(page, word)
+            page.wait_for_selector("#modal.granted")
+            if pin != 8:
+                page.wait_for_selector("#modal:not(.open)", timeout=5000)
+        page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
+        check(text(page, "#rF").startswith("-") and text(page, "#rFLabel") == "Overtime", "a round finished in overtime reports negative time")
         check(not page.errors, "no script errors")
         page.context.close()
 
