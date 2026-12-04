@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#040705">
 <title>Cyber Breach · STEMQUEST Round 3</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{
@@ -124,7 +125,7 @@ button,input{font:inherit;color:inherit}
 .light .burst{position:absolute;inset:0;border-radius:50%;border:2px solid var(--green-hi);opacity:0;pointer-events:none}
 .light .spk{position:absolute;left:50%;top:50%;width:12px;height:2px;margin:-1px 0 0 -6px;background:var(--green-hi);opacity:0;pointer-events:none}
 .node .plug{font:800 clamp(1.8rem,3vw,2.5rem)/1 var(--display);letter-spacing:.02em;transition:color .2s}
-.node .nstat{margin-top:5px;font:700 .66rem/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--green);text-align:center;min-height:2.4em;padding:0 4px}
+.node .nstat{margin-top:5px;font:700 .66rem/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--green);text-align:center;text-wrap:balance;min-height:2.4em;padding:0 4px}
 
 /* node states */
 .node[data-state="armed"] .wire::before{animation-duration:2.4s;opacity:.55}
@@ -1343,6 +1344,15 @@ $('keyInput').addEventListener('input', e => {
   paintCells();
 });
 $('cells').addEventListener('click', () => $('keyInput').focus());
+// The typist is blindfolded: while the pop-up is open, every key goes to the key box, wherever the
+// focus is (a click elsewhere, or a coordinator button). Enter then sends the code and can never
+// press a focused button such as "stop at whistle".
+document.addEventListener('keydown', e => {
+  const inp = $('keyInput');
+  if (!$('modal').classList.contains('open') || inp.disabled || document.activeElement === inp || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === 'Enter') { e.preventDefault(); inp.focus(); $('mform').requestSubmit(); }
+  else if (e.key.length === 1 || e.key === 'Backspace') inp.focus();
+}, true);
 $('shortGame').addEventListener('change', e => { S.stages = e.target.checked ? 2 : 3; render(); });
 $('limitMin').addEventListener('change', e => {
   const v = Math.round(+e.target.value);            // blank or not a number: keep the current length
