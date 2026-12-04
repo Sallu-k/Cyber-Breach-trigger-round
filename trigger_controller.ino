@@ -37,7 +37,7 @@
                  RESUMED:<accepted>:<waiting>, ERROR:<reason>[:<detail>]
    A right wire plays the short CUT chirp and opens the key pop-up on the page. A wrong wire
    (a fake, or a right wire out of order) plays the TRAP sound at once and
-   the page adds 30 s. A wire pulled out of order must be pushed back in and
+   the page takes 30 s off the clock. A wire pulled out of order must be pushed back in and
    pulled again in its turn. Sounds: START tune on start, CUT on a right wire, TRAP on a wrong
    wire, OK tune (one rising note per letter, then a reward chime) on an
    accepted key, WIN at the finish; the page asks for KEY (each typed letter)

@@ -226,7 +226,7 @@ The moment a wrong wire comes out, the alarm slab shows **Wrong wire** in displa
 Coordinator setup, opened from **Firmware** in the head (it reads **Update firmware** with a white border when the linked board reports an older version). Same panel shape as the key pop-up but **green** border, brackets and kicker: it is setup, not the step in play, so it never uses purple. Two source tiles (bundled firmware / a .hex file; the picked one gets the green-deep wash), a bootloader select, a thin green progress bar (white on failure) and one status line. Only openable while no round is running.
 
 ### Clock Column
-Breach clock counting down from the set limit (green; below zero it turns white, blinks and reads -MM:SS as overtime, with a "Server down" slab once), tally (elapsed, penalty, wrong lines, wrong keys), directive, sub-directive, the boxed scoresheet line at the end (time left at stage 1–3, wrong lines, wrong keys, time left or overtime), Start / Stop at whistle, the clock-length field, Short game.
+Breach clock counting down from the set limit (green; below zero it turns white, blinks and reads -MM:SS as overtime, with a "Server down" slab once), tally (elapsed, penalty, wrong wires, wrong codes), directive, sub-directive, the boxed scoresheet line at the end (time left at stage 1–3, wrong wires, wrong codes, time left or overtime), Start / Stop at whistle, the clock-length field, Short game.
 
 ## Do's and Don'ts
 

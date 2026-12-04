@@ -19,7 +19,7 @@ The alarm says which kind it was and what to do, and the big line on the screen 
 - **D6 is a fake · -30 s**: *"Leave D6 out. You are still on step 1: pull the wire your manual lists for step 1."* The light shows **Fake wire · -30 s**. A fake pushed back in and pulled again is not charged twice.
 - **D2 is out of order · -30 s**: *"Push D2 back in; pull it again when its step comes."* The light shows **Too early · push back in** until the wire is back, then it is live again. It only counts when pulled in its turn; pulling it early again costs another 30 s.
 
-A wrong wire pulled while a pop-up is open is charged the same way; the pop-up stays open for its word.
+A wrong wire pulled while a pop-up is open is charged the same way; the pop-up stays open for its code.
 
 **A touch is not a pull.** Bumping the board can wiggle a jumper in its socket and open the contact for a moment. A wire only counts when it stays out for about 0.35 s: firmware v8 waits on the board; with a v7 board the page waits and then asks the board whether the wire is really out. A wire that is still plugged in is ignored (the Transmission log says "Ignored a flicker on D6"). The alarm and buzzer therefore come about a third of a second after a real pull.
 
@@ -43,7 +43,7 @@ All 7 manuals live in **`teams.js`**: pull order, 3 codes and final code for eac
 
 - `manuals/Manual_1.pdf` … `Manual_7.pdf`: one A4 page per team.
 - `manuals/All_manuals_print.pdf`: all 7 in one file for printing.
-- `manuals/Coordinator_answer_key.pdf`: every order, word and final code. **Keep away from teams.**
+- `manuals/Coordinator_answer_key.pdf`: every order, code and final code. **Keep away from teams.**
 - After editing `teams.js`, reprint with `python make_manuals.py` (uses the Edge or Chrome already on the PC). Without Python, open `manuals.html` in Chrome/Edge and print it (A4, margins none, background graphics on); `manuals.html?m=3` is one manual, `manuals.html?key` the answer key.
 
 ## Any PC: copy the folder, double-click `index.html`
@@ -79,10 +79,10 @@ That's the only upload: team orders are sent over USB serial by the page, so the
 6. Optional: set **Clock … min** (default 20; the page remembers it). It can only be changed before the round starts.
 7. **Start clock** on the host signal.
 8. At the minute-38 whistle press **Stop at whistle** (the pop-up has its own coordinator button). Finished teams freeze on their own. The page also ends the round on the board, so the next manual loads straight away.
-9. Photograph the screen and copy the boxed line onto the scoresheet: the time left when each stage was cleared, wrong lines, wrong keys, and the time left at the end (or the overtime, shown negative).
+9. Photograph the screen and copy the boxed line onto the scoresheet: the time left when each stage was cleared, wrong wires, wrong codes, and the time left at the end (or the overtime, shown negative).
 10. **Reset** (asks for confirmation) or pick the next team's manual.
 
-**USB knocked out mid-round?** The clock freezes and a banner appears. Plug it back in: the page relinks on its own (or press **Reconnect board**), resends the manual's order, and the round resumes at the same stage and time. Wires pulled while unplugged show as "Out · unseen" with no penalty.
+**USB knocked out mid-round?** The clock freezes and a banner appears. Plug it back in: the page relinks on its own (or press **Reconnect board**), resends the manual's order, and the round resumes at the same stage and time. Wires pulled while unplugged cost nothing: a fake shows as "Out · unseen", and a wire the manual still needs shows "Out · push back in" and must be pushed back in and pulled again in its turn.
 
 **Coordinator undo (something went wrong):** **double-click** **Undo · double-click** (beside Stop at whistle, and inside the pop-up as *Coordinator: undo*) to roll the round back **one step**. A single click only shows what a double-click would undo. Each double-click goes back one more step:
 
@@ -90,8 +90,8 @@ That's the only upload: team orders are sent over USB serial by the page, so the
 |---|---|
 | A right pull | The pop-up closes. The light says **Push back in**; once it's back in, it counts again when pulled. |
 | A wrong wire (e.g. knocked out by accident) | The 30 s and the error count come off. The light says **Push back in**; once it's back in, it counts again when pulled. |
-| A wrong word | The 30 s and the error count come off; the pop-up stays. |
-| An accepted word | The stage is reopened and its pop-up asks for the word again. |
+| A wrong code | The 30 s and the error count come off; the pop-up stays. |
+| An accepted code | The stage is reopened and its pop-up asks for the code again. |
 | The finish or the whistle | The round runs again from where it was. |
 
 The clock is never wound back, only penalties. The board is told the same state (`STATE`, firmware v7).
@@ -103,12 +103,12 @@ The clock is never wound back, only penalties. The board is told the same state 
 | When | Sound |
 |---|---|
 | Start clock | two-note chirp |
-| The right wire comes out | short two-note chirp: now type the word |
-| Each letter typed | short tick (the same for every letter, so it never gives the word away) |
+| The right wire comes out | short two-note chirp: now type the code |
+| Each character typed | short tick (the same for every character, so it never gives the code away) |
 | A fake wire or a wire out of order comes out | falling three-note "wrong pin" sound, at once |
-| Enter on a wrong word | two low buzzes |
-| Right word | a rising note per letter, then a reward chime |
-| Last word (breach contained) | victory tune |
+| Enter on a wrong code | two low buzzes |
+| Right code | a run of rising notes, then a reward chime |
+| Last code (breach contained) | victory tune |
 
 
 **Transmission log:** it shows the raw board messages. Keep it collapsed while teams play.

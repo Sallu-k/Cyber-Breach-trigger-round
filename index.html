@@ -423,17 +423,17 @@ button,input{font:inherit;color:inherit}
     <dl class="tally">
       <div><dt>Elapsed</dt><dd id="tElapsed">00:00</dd></div>
       <div><dt>Penalty</dt><dd id="tPenalty">00:00</dd></div>
-      <div><dt>Wrong lines</dt><dd id="tWires">0</dd></div>
-      <div><dt>Wrong keys</dt><dd id="tKeys">0</dd></div>
+      <div><dt>Wrong wires</dt><dd id="tWires">0</dd></div>
+      <div><dt>Wrong codes</dt><dd id="tKeys">0</dd></div>
     </dl>
     <p class="directive" id="directive" aria-live="polite">Pick the team manual.</p>
     <p class="subdirective" id="subdirective">Then connect the board, or open the demo.</p>
     <dl class="report hidden" id="report" aria-label="Scoresheet line">
-      <div><dt>Stage 1</dt><dd id="rL1">--:--</dd></div>
-      <div><dt>Stage 2</dt><dd id="rL2">--:--</dd></div>
-      <div><dt>Stage 3</dt><dd id="rL3">--:--</dd></div>
-      <div><dt>Wrong lines</dt><dd id="rW">0</dd></div>
-      <div><dt>Wrong keys</dt><dd id="rK">0</dd></div>
+      <div><dt>Stage 1 · left</dt><dd id="rL1">--:--</dd></div>
+      <div><dt>Stage 2 · left</dt><dd id="rL2">--:--</dd></div>
+      <div><dt>Stage 3 · left</dt><dd id="rL3">--:--</dd></div>
+      <div><dt>Wrong wires</dt><dd id="rW">0</dd></div>
+      <div><dt>Wrong codes</dt><dd id="rK">0</dd></div>
       <div class="fin"><dt id="rFLabel">Time left</dt><dd id="rF">--:--</dd></div>
     </dl>
     <div class="clockops">
@@ -447,7 +447,7 @@ button,input{font:inherit;color:inherit}
   </section>
 
   <section class="stages" aria-labelledby="stagesTitle">
-    <div class="stages-head"><span class="field-label" id="stagesTitle">Breach keys</span><span id="stageCount">0 of 3 cleared</span></div>
+    <div class="stages-head"><span class="field-label" id="stagesTitle">Breach codes</span><span id="stageCount">0 of 3 cleared</span></div>
     <div class="keys" id="keys"></div>
     <div class="final">
       <span class="field-label">Final<br>code</span>
@@ -468,10 +468,10 @@ button,input{font:inherit;color:inherit}
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <form class="mpanel" id="mform" autocomplete="off">
     <div class="mkicker"><span id="mLine">Line severed</span><span id="mStage">Stage 1 of 3</span></div>
-    <h2 class="mtitle" id="mTitle">Enter <span>breach key</span></h2>
+    <h2 class="mtitle" id="mTitle">Enter <span>breach code</span></h2>
     <div class="cells" id="cells">
       <div class="cell" style="--i:0"></div><div class="cell" style="--i:1"></div><div class="cell" style="--i:2"></div><div class="cell" style="--i:3"></div><div class="cell" style="--i:4"></div><div class="cell" style="--i:5"></div><div class="cell" style="--i:6"></div>
-      <input id="keyInput" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Breach key, 7 characters" aria-describedby="mHint mFeed">
+      <input id="keyInput" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Breach code, 7 characters" aria-describedby="mHint mFeed">
     </div>
     <p class="mhint" id="mHint">Type the 7-character code from your manual for this step. Letters need no <kbd>Shift</kbd>; some symbols do. <kbd>Backspace</kbd> fixes a character. Nothing counts until you press <kbd>Enter</kbd>.</p>
     <p class="mfeed" id="mFeed" aria-live="assertive"></p>
@@ -513,7 +513,7 @@ button,input{font:inherit;color:inherit}
 <script src="teams.js"></script>
 <script src="firmware/firmware.js"></script>
 <script>
-/* Team manuals (order, words, final code) live in teams.js. */
+/* Team manuals (order, codes, final code) live in teams.js. */
 const PENALTY_S = 30;
 let team = null;                                   // the TEAMS entry the coordinator picked
 const keys = () => team ? team.keys : ['?????', '?????', '?????'];
@@ -567,7 +567,7 @@ const sfx = (() => {
     cut() { tone(220, 0, .18, 'sawtooth', .05, 1400); tone(1600, .14, .08, 'square', .03); },
     // Same tunes as the board's buzzer (trigger_controller.ino).
     key() { tone(2093, 0, .03, 'square', .025); },
-    grant() {                                    // a rising note per letter, then the reward chime
+    grant() {                                    // a run of rising notes, then the reward chime
       [1047, 1175, 1319, 1397, 1568].forEach((f, i) => tone(f, i * .07, .08, 'triangle', .07));
       tone(2093, .41, .12, 'triangle', .08); tone(2637, .53, .3, 'triangle', .08);
     },
@@ -638,7 +638,7 @@ function nodeState(pin) {
   return 'armed';
 }
 const NODE_TEXT = {dead: 'Dead line', live: 'Live · data in', armed: 'Armed', offline: 'No link', unplugged: 'Not plugged in',
-  'cut-wait': 'Cut · key needed', 'cut-ok': 'Killed', 'cut-bad': 'Wrong · -30 s', 'cut-out': 'Out · unseen'};
+  'cut-wait': 'Cut · code needed', 'cut-ok': 'Killed', 'cut-bad': 'Wrong · -30 s', 'cut-out': 'Out · unseen'};
 const earlyOut = pin => S.cut[pin] === 'bad' && S.badKind[pin] === 'early';      // pulled before its turn: must go back in
 const toPlay = pin => S.order.slice(S.accepted, S.stages).includes(pin);         // a correct wire whose step is still to come
 
@@ -849,7 +849,7 @@ function startClock() {
 function liveDirective() {
   const item = S.queue[0];
   const nextPin = S.order[S.accepted];
-  if (item) say('Enter the key', 'Right wire. Type the code from the manual in the pop-up, then press Enter.', true);
+  if (item) say('Enter the code', 'Right wire. Type the code from the manual in the pop-up, then press Enter.', true);
   else if (S.wrongNote) say(S.wrongNote.title, S.wrongNote.next);          // white: the last pull was wrong
   else if (earlyOut(nextPin) || S.cut[nextPin] === 'out') say(`Step ${S.accepted + 1}: push D${nextPin} back in`, `D${nextPin} is out already. Push it back in, then pull it again: it only counts when pulled in its turn.`);
   else say(`Step ${S.accepted + 1} of ${S.stages} · find the line`, 'Pull the next wire in your manual. A fake wire or a wire out of order buzzes and takes 30 seconds off the clock at once; so does a wrong code.', true);
@@ -941,7 +941,7 @@ function acceptStage(stage) {
   S.accepted = stage; S.waiting = false; S.clearTimes[stage - 1] = clock(); S.wrongNote = null;
   S.cut[pin] = 'ok'; S.killStage[pin] = stage - 1;
   $('modal').style.setProperty('--c', STAGE_COLORS[stage - 1]);
-  log(`Stage ${stage} key accepted · line D${pin} killed`);
+  log(`Stage ${stage} code accepted · line D${pin} killed`);
   sfx.grant(); segFx(stage - 1);
   const last = S.accepted >= S.stages;
   if (last) finishRound();
@@ -969,9 +969,9 @@ function hardStop() {
   // End the round on the board too, or it keeps running and refuses the next manual.
   if (S.link === 'board') send('RESET').catch(() => {});
   render();
-  stampMoment('Time<br>called', fmt(clock()) + ' · ' + S.accepted + '/' + S.stages + ' cleared', true);
+  stampMoment('Time<br>called', (clock() < 0 ? 'overtime ' + fmt(clock()) : fmt(clock()) + ' left') + ' · ' + S.accepted + '/' + S.stages + ' cleared', true);
   say(`${S.accepted} of ${S.stages} stages cleared`, 'Time called. Photograph this screen and copy the boxed line onto the scoresheet.');
-  log(`Whistle · ${fmt(clock())} · ${S.accepted}/${S.stages} stages`);
+  log(`Whistle · ${fmt(clock())} left · ${S.accepted}/${S.stages} stages`);
 }
 
 /* ---------- coordinator undo: a double-click rolls the round back one step ----------
@@ -1052,7 +1052,7 @@ function submitKey(e) {
   const stage = item.stage;
   if (value !== keys()[stage - 1]) {
     snap(`wrong code for step ${stage} (-30 s)`);
-    addPenalty('key', `Wrong key for stage ${stage}`);
+    addPenalty('key', `Wrong code for stage ${stage}`);
     md.classList.remove('wrong'); void md.offsetWidth; md.classList.add('wrong');
     setTimeout(() => md.classList.remove('wrong'), 600);
     $('mFeed').textContent = 'Access denied · -30 s';
