@@ -19,6 +19,8 @@ The alarm says which kind it was and what to do, and the big line on the screen 
 
 A wrong wire pulled while a pop-up is open is charged the same way; the pop-up stays open for its word.
 
+**A touch is not a pull.** Bumping the board can wiggle a jumper in its socket and open the contact for a moment. A wire only counts when it stays out for about 0.35 s: firmware v8 waits on the board; with a v7 board the page waits and then asks the board whether the wire is really out. A wire that is still plugged in is ignored (the Transmission log says "Ignored a flicker on D6"). The alarm and buzzer therefore come about a third of a second after a real pull.
+
 ## The board: 6 wires
 
 ![Wiring](circuit_diagram.svg)

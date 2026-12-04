@@ -57,7 +57,9 @@ const byte MAX_STAGES = 3;
 const byte WIRE_COUNT = 5;
 const byte SENSE_PINS[WIRE_COUNT] = {2, 4, 6, 8, 10};
 const byte BUZZER_PIN = 12;
-const unsigned long DEBOUNCE_MS = 80;     // a pull is permanent; brief contact flickers are ignored
+const unsigned long DEBOUNCE_MS = 80;     // a wire going back in
+const unsigned long PULL_MS = 350;        // a wire coming out mid-round: it must stay out this long to count,
+                                          // so a touch that wiggles a jumper in its socket is not a pull
 const unsigned long SOUND_QUIET_MS = 100; // wires are not read while a sound plays, nor just after:
                                           // buzzer current through the shared GND rail can make
                                           // every wire read as pulled while it sounds
@@ -320,7 +322,8 @@ void checkWires() {
       candidateOpen[i] = rawOpen;
       candidateSince[i] = now;
     }
-    if (candidateOpen[i] != stableOpen[i] && now - candidateSince[i] >= DEBOUNCE_MS) {
+    if (candidateOpen[i] != stableOpen[i] &&
+        now - candidateSince[i] >= (gameRunning && candidateOpen[i] ? PULL_MS : DEBOUNCE_MS)) {
       stableOpen[i] = candidateOpen[i];
       if (gameRunning) {
         if (stableOpen[i]) onWireOpened(i);

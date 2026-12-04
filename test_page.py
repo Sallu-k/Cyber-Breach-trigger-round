@@ -76,6 +76,13 @@ FAKE_BOARD = r"""
       if (!this.waiting && this.idx < this.stages && pin === this.order[this.idx]) { this.waiting = true; this.println(`WIRE_OK:${this.idx + 1}:${pin}`); }
       else { this.println('WRONG_WIRE:' + pin); if (this.fw >= 8) this.sounds.push('TRAP'); }   // v8 buzzes by itself
     },
+    // A touch wiggles the jumper: the board reports a pull but the wire is still in.
+    flick(pin) {
+      if (!this.running || this.counted.has(pin)) return;
+      this.counted.add(pin);
+      if (!this.waiting && this.idx < this.stages && pin === this.order[this.idx]) { this.waiting = true; this.println(`WIRE_OK:${this.idx + 1}:${pin}`); }
+      else this.println('WRONG_WIRE:' + pin);
+    },
     plug(pin) {
       this.wires[PINS.indexOf(pin)] = 1;
       const s = this.order.indexOf(pin);              // v8: a wire still to be played counts again
@@ -314,6 +321,33 @@ def main():
         key(page, "GECKO")
         page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
         check(text(page, "#rW") == "0", "the round finishes on real pulls only")
+        check(not page.errors, "no script errors")
+        page.context.close()
+
+        print("A touch that wiggles a wire (firmware v7): nothing counts unless the wire is really out")
+        page = new_page(browser, fw=7)
+        connect(page, 1)
+        page.click("#start")
+        page.wait_for_selector("#whistle:not(.hidden)")
+        page.evaluate("window.__board.flick(6)")           # fake wire touched, still plugged in
+        page.evaluate("window.__board.flick(8)")           # step 3 wire touched
+        page.wait_for_function("document.getElementById('log').textContent.includes('Ignored a flicker on D8')", timeout=4000)
+        check(text(page, "#tWires") == "0" and text(page, "#tPenalty") == "+00:00" and "go" not in (page.get_attribute("#alarm", "class") or ""),
+              "touched wrong wires: no alarm, no penalty")
+        page.evaluate("window.__board.flick(4)")           # the right wire touched: no free pop-up either
+        page.wait_for_function("document.getElementById('log').textContent.includes('Ignored a flicker on D4')", timeout=4000)
+        check(not page.is_visible("#modal.open"), "touched right wire: no pop-up")
+        page.evaluate("window.__board.pull(6)")            # now really pulled
+        page.wait_for_function("document.getElementById('tWires').textContent === '1'")
+        check("D6 is a fake wire" in text(page, "#alarmWhy"), "a fake wire really pulled is still charged")
+        for pin, word in ((4, "MANGO"), (2, "PIXEL"), (8, "GECKO")):
+            page.evaluate(f"window.__board.pull({pin})")
+            key(page, word)
+            page.wait_for_selector("#modal.granted")
+            if pin != 8:
+                page.wait_for_selector("#modal:not(.open)", timeout=5000)
+        page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
+        check(text(page, "#rW") == "1", "the round finishes with only the real wrong pull counted")
         check(not page.errors, "no script errors")
         page.context.close()
 

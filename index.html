@@ -801,6 +801,7 @@ function stampMoment(text, sub, called) {
 function resetRound() {
   clearTimeout(S.ackTimer); clearTimeout(S.resolveTimer); S.fxTimers.forEach(clearTimeout); S.fxTimers = [];
   undoStack.length = 0;
+  clearTimeout(confirmTimer); toConfirm = []; confirming = null;
   Object.assign(S, {accepted: 0, waiting: false, resolving: false, queue: [], killStage: {}, badKind: {}, wrongNote: null, cut: {}, clearTimes: [null, null, null],
     wireErr: 0, keyErr: 0, penalty: 0, elapsedMs: 0, startedAt: 0, pendingAck: 0, ackTimer: null});
   $('tWires').textContent = '0'; $('tKeys').textContent = '0';
@@ -838,13 +839,7 @@ function addPenalty(kind, why) {
 // The right wire for this step: sever it on screen and open the key pop-up.
 function registerWire(stage, pin) {
   if (S.mode !== 'running' || S.waiting || stage !== S.accepted + 1) return;
-  // Firmware v7 asks for the next wire's word by itself right after a word is accepted, if it
-  // reads that wire as out. It reads it while the buzzer plays, and a buzzer sharing the GND rail
-  // makes every wire read as out, so plugged-in wires were "pulled" with no hand on them. Refuse:
-  // a real pull can't arrive this soon (the board ignores the wires while a sound plays).
-  const ghost = S.link === 'board' && !(S.fw >= 8) && Date.now() - acceptedAt < 400;
-  if (S.cut[pin] || ghost) {   // also an early wire: it must be pushed back in and pulled again
-    if (ghost) log(`Ignored D${pin}: reported by the board with no pull (firmware v${S.fw}; update to v8)`);
+  if (S.cut[pin]) {            // an early wire the board still holds: it must be pushed back in and pulled again
     if (S.link === 'board') sendState();
     return;
   }
@@ -1050,6 +1045,43 @@ function demoPull(pin) {
   wrongWire(pin);
 }
 
+/* ---------- a pull only counts when the wire is really out ----------
+   A touch can wiggle a jumper in its socket and open the contact for a moment; the board then
+   reports a pull. Firmware v8 waits for the wire to stay out before it reports anything. For
+   older boards the page does the waiting: it holds the report for CONFIRM_MS, then asks the
+   board for its wires (STATE answers with WIRES) and only counts wires that are still out. */
+const CONFIRM_MS = 350;
+let confirmTimer = null, toConfirm = [], confirming = null;
+function boardPull(kind, pin, stage) {
+  if (S.fw >= 8) return kind === 'ok' ? registerWire(stage, pin) : wrongWire(pin);
+  if (S.mode !== 'running') return;
+  // v7 also asks for the next wire's word by itself right after a word is accepted, reading the
+  // wire while the buzzer plays; a buzzer on the shared GND rail makes it read as out. Refuse:
+  // a real pull can't arrive this soon (the board ignores the wires while a sound plays).
+  if (kind === 'ok' && Date.now() - acceptedAt < 400) {
+    log(`Ignored D${pin}: reported by the board with no pull (firmware v${S.fw}; update to v8)`);
+    sendState(); return;
+  }
+  if (!(S.fw >= 7)) return kind === 'ok' ? registerWire(stage, pin) : wrongWire(pin);   // no STATE before v7: can't ask
+  toConfirm = toConfirm.filter(q => q.pin !== pin); toConfirm.push({kind, pin, stage});
+  clearTimeout(confirmTimer);
+  confirmTimer = setTimeout(() => {
+    const list = toConfirm; toConfirm = [];
+    if (S.mode !== 'running' || S.link !== 'board') return;
+    confirming = list; sendState();            // the board answers with WIRES: its wires right now
+  }, CONFIRM_MS);
+}
+function confirmPulls(bits) {
+  const list = confirming; confirming = null;
+  let real = false;
+  for (const q of list) {
+    if (bits[WIRE_PINS.indexOf(q.pin)] === '1') { log(`Ignored a flicker on D${q.pin}: the wire is still plugged in`); continue; }
+    real = true;
+    if (q.kind === 'ok') registerWire(q.stage, q.pin); else wrongWire(q.pin);
+  }
+  if (real && S.link === 'board') sendState();   // the board follows what was counted
+}
+
 /* ---------- serial link ---------- */
 async function send(cmd, quiet = false) {
   if (!writer) throw Error('Board not connected');
@@ -1090,6 +1122,7 @@ function handleLine(line) {
         say('Board firmware doesn’t match this board', `Press Update firmware to load the ${WIRE_PINS.map(n => 'D' + n).join(' / ')} sketch.`);
         break;
       }
+      if (confirming) confirmPulls(b);
       WIRE_PINS.forEach((pin, i) => {
         S.plugged[pin] = b[i] === '1';
         if (b[i] === '0' && (S.mode === 'paused' || S.afterResume) && !S.cut[pin]) S.cut[pin] = 'out';
@@ -1117,8 +1150,8 @@ function handleLine(line) {
       break;
     case 'FW': S.fw = Number(p[1]) || 1; render(); break;
     case 'STARTED': if (S.mode === 'starting') startClock(); break;
-    case 'WIRE_OK': registerWire(Number(p[1]), Number(p[2])); break;
-    case 'WRONG_WIRE': wrongWire(Number(p[1])); break;
+    case 'WIRE_OK': boardPull('ok', Number(p[2]), Number(p[1])); break;
+    case 'WRONG_WIRE': boardPull('wrong', Number(p[1])); break;
     case 'CODE_ACCEPTED': acceptStage(Number(p[1])); break;
     case 'RESUMED':
       if (S.mode === 'paused') {
