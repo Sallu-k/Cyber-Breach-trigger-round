@@ -2,13 +2,14 @@
 
 An **Arduino Uno** with five pull wires, named by the pin they sit in: **D2, D4, D6, D8, D10** (a pin apart). Each team's manual uses **3 of them in order**; the other 2 are that team's **fake wires**. Wire colours don't matter, and there are no LEDs. Everything visual is on the screen.
 
-Each team gets a printed manual (1–7) giving the **3 wires to pull, in order** (fakes marked ✕), and the **5-letter word** to type after each one. Every manual has its own order and its own fakes.
+Each team gets a printed manual (1–7) giving the **3 wires to pull, in order** (fakes marked ✕), and the **7-character code** to type after each one. Every manual has its own order and its own fakes.
 
 - **The right wire** severs its light on screen and opens the **key pop-up**.
-- Type the word. Typing and Backspace are free; nothing counts until **Enter**. Enter with fewer than 5 letters does nothing.
-- Right word: the line is killed and glows in its stage colour (**1 cyan, 2 amber, 3 magenta**), and the next stage starts. After the last word the final code is revealed under **BREACH CONTAINED**.
+- Type the code. Typing and Backspace are free; nothing counts until **Enter**. Enter with fewer than 7 characters does nothing.
+- **The codes are hard on purpose.** Each is 7 characters mixing capital letters, digits and 1 to 3 symbols from `! $ % & * ? + - _ # / \ ; :`, and none reads as a word. Letters are typed without Shift; some symbols need it. Every code has one look-alike character (`0/O`, `1/I`, `5/S`, `2/Z`, `8/B`, `U/V`, `M/N`) and one code per manual has both of a pair. The manual prints where each symbol is on a **US-layout** keyboard; `#` and `\` sit elsewhere on a UK layout, so check the event PCs.
+- Right code: the line is killed and glows in its stage colour (**1 cyan, 2 amber, 3 magenta**), and the next stage starts. After the last code the final code is revealed under **BREACH CONTAINED**.
 - **+30 s at once** for a **fake wire** or a right wire pulled **out of order**: the buzzer sounds and the screen flashes **WRONG WIRE** the moment it comes out. There is no pop-up and nothing to type for it.
-- **+30 s** on Enter for a wrong 5-letter word. The clock counts **down** from 20:00 to the server crash, and each penalty takes 30 s off it. The team with the **most time left** wins.
+- **+30 s** on Enter for a wrong 7-character code. The clock counts **down** from 20:00 to the server crash, and each penalty takes 30 s off it. The team with the **most time left** wins.
 - **Overtime:** at 00:00 the round does not stop. The clock goes negative (`-01:25`) and keeps counting, so late teams can still be ranked: less overtime ranks higher, and any team with time left ranks above every team in overtime.
 
 ### When a wire is wrong
@@ -38,7 +39,7 @@ Sense pins use `INPUT_PULLUP`: wire in = LOW, pulled = HIGH. They are never outp
 
 ## Manuals
 
-All 7 manuals live in **`teams.js`**: pull order, 3 words and final code for each. The game page and the manuals both read this one file.
+All 7 manuals live in **`teams.js`**: pull order, 3 codes and final code for each. The game page and the manuals both read this one file.
 
 - `manuals/Manual_1.pdf` … `Manual_7.pdf`: one A4 page per team.
 - `manuals/All_manuals_print.pdf`: all 7 in one file for printing.
@@ -121,7 +122,7 @@ Wires are always named by pin number.
 
 ## Tests
 
-- `python simulate_round.py`: checks `teams.js` (7 unique orders, unique 5-letter words) and models the round rules: fake and out-of-order wires penalised at once, early wires pulled again in their turn, key rules, short game, whistle. No installs needed.
+- `python simulate_round.py`: checks `teams.js` (7 unique orders, unique 7-character codes with the look-alike rule) and models the round rules: fake and out-of-order wires penalised at once, early wires pulled again in their turn, key rules, short game, whistle. No installs needed.
 - `python test_page.py` (needs `pip install playwright`; uses the installed Edge, or `--chrome`): opens the real `index.html` from disk against a simulated Uno and its bootloader. Covers the firmware upload at both bootloader speeds, the whistle and Reset recovery, the immediate wrong-wire alarm and buzzer (firmware v8 and v7), early wires pushed back in and pulled again, auto-link after a reload, the coordinator undo (pull, word, penalty, finish), board sounds, and the demo.
 - `python build_firmware.py` compiles the sketch for the Uno (`arduino:avr:uno`).
 - Bench-test every board with the real page and a printed manual before the event.

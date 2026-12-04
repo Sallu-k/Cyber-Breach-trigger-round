@@ -160,7 +160,7 @@ There are no LEDs on the hardware; every visual signal is on screen. Motion is a
 **Key Characteristics:**
 - One bordered file on a black ground, divided by 1px rules into named fields
 - Five per-line lights that change state with a one-shot moment (sever, trap) and a lasting state
-- A modal key pop-up with five letter cells; typing is free, only Enter registers
+- A modal key pop-up with seven character cells; typing is free, only Enter registers
 - Purple only on what is in play now (the cut line waiting for a key, the pop-up, the live stage card)
 - Green for live, cleared and primary action; white for errors and alarms; never red
 
@@ -188,7 +188,7 @@ Ground, file sheet, dock sheet, rule, strong rule, ink, ink-2, ink-3, redaction 
 Barlow Condensed 500/700/800 for headlines, the clock, pin names (D2…D6) and the pop-up title. JetBrains Mono for every label, typed letter, time and count. Both self-hosted from `fonts/`.
 
 - **Display:** the breach clock, 800, clamp(5rem, min(11.5vw, 21vh), 11rem).
-- **Pop-up letters:** mono 800, clamp(2.4rem, 6.4vw, 4.4rem), one per cell.
+- **Pop-up characters:** mono 800, clamp(1.7rem, 5vw, 3.7rem), one per cell; the cursor is a standing caret, never an underline (an underline would read as a typed underscore).
 - **Pin names:** condensed 800, clamp(1.8rem, 3vw, 2.5rem) under each light.
 - **Labels:** mono 700, 0.66–0.74rem, tracked 0.12–0.16em, uppercase.
 
@@ -208,9 +208,9 @@ An intruder-core bar (title, live-line count, three shields, access %) and five 
 - In demo mode the lines are buttons.
 
 ### Key Pop-up
-Fixed overlay with scanlines. Panel: purple border and corner brackets, kicker ("Line D4 cut · Stage 1 of 3"), title "Enter breach key", five letter cells over an invisible real input (works with mobile keyboards), a hint with <kbd>Backspace</kbd>/<kbd>Enter</kbd>, a feedback line, Transmit, and a coordinator whistle button.
+Fixed overlay with scanlines. Panel: purple border and corner brackets, kicker ("Line D4 cut · Stage 1 of 3"), title "Enter breach key", seven character cells over an invisible real input (works with mobile keyboards), a hint with <kbd>Backspace</kbd>/<kbd>Enter</kbd>, a feedback line, Transmit, and a coordinator whistle button.
 - Opens only for the right wire of the current step. A wrong wire pulled while it is open is charged at once and named in its feedback line.
-- Fewer than 5 letters + Enter: feedback only, no penalty.
+- Fewer than 7 characters + Enter: feedback only, no penalty.
 - Right wire, wrong word: panel shakes, cells flash white, +30 s, stays open.
 - Right word: cells turn the stage colour with a 70ms stagger, "Access line killed", closes after ~1s.
 
@@ -238,5 +238,5 @@ Breach clock counting down from the set limit (green; below zero it turns white,
 
 ### Don't:
 - **Don't** reveal which line is next; a line's name appears in the stage cards only after its key is accepted. A wrong pull is announced at once.
-- **Don't** count a keystroke as an attempt; only Enter on a full 5-letter word can cost time.
+- **Don't** count a keystroke as an attempt; only Enter on a full 7-character code can cost time.
 - **Don't** use red, or add shadows beyond the file shadow and the pop-up panel.

@@ -294,11 +294,12 @@ button,input{font:inherit;color:inherit}
 .mkicker span:first-child::before{content:"";display:inline-block;width:8px;height:8px;background:var(--purple);margin-right:9px;vertical-align:0;animation:blinkSoft 1s steps(2) infinite}
 .mtitle{margin:12px 0 18px;font:800 clamp(2.2rem,5vw,3.6rem)/.92 var(--display);text-transform:uppercase}
 .mtitle span{color:var(--purple)}
-.cells{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.4vw,12px)}
-.cell{height:clamp(68px,11vw,104px);border:2px solid var(--rule-strong);background:#050a07;display:grid;place-items:center;font:800 clamp(2.4rem,6.4vw,4.4rem)/1 var(--mono);position:relative;transition:border-color .15s,background-color .2s,color .2s,transform .2s var(--ease-out)}
+.cells{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1vw,10px)}
+.cell{height:clamp(68px,11vw,104px);border:2px solid var(--rule-strong);background:#050a07;display:grid;place-items:center;font:800 clamp(1.7rem,5vw,3.7rem)/1 var(--mono);position:relative;transition:border-color .15s,background-color .2s,color .2s,transform .2s var(--ease-out)}
 .cell.filled{border-color:var(--ink-2)}
 .cell.cur{border-color:var(--purple)}
-.cell.cur::after{content:"";position:absolute;left:22%;right:22%;bottom:12px;height:4px;background:var(--purple);animation:blink 1s steps(1) infinite}
+/* A standing caret, not an underline: an underline would read as a typed underscore. */
+.cell.cur::after{content:"";position:absolute;left:calc(50% - 2px);width:4px;top:24%;bottom:24%;background:var(--purple);animation:blink 1s steps(1) infinite}
 #keyInput{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;font-size:16px;cursor:text;caret-color:transparent}
 .mhint{margin:14px 0 0;font:500 .8rem/1.4 var(--mono);color:var(--ink-2);letter-spacing:.03em}
 .mhint kbd{font:700 .74rem/1 var(--mono);border:1px solid var(--rule-strong);padding:3px 6px;color:var(--ink)}
@@ -468,10 +469,10 @@ button,input{font:inherit;color:inherit}
     <div class="mkicker"><span id="mLine">Line severed</span><span id="mStage">Stage 1 of 3</span></div>
     <h2 class="mtitle" id="mTitle">Enter <span>breach key</span></h2>
     <div class="cells" id="cells">
-      <div class="cell" style="--i:0"></div><div class="cell" style="--i:1"></div><div class="cell" style="--i:2"></div><div class="cell" style="--i:3"></div><div class="cell" style="--i:4"></div>
-      <input id="keyInput" maxlength="5" spellcheck="false" autocapitalize="characters" aria-label="Breach key, 5 letters" aria-describedby="mHint mFeed">
+      <div class="cell" style="--i:0"></div><div class="cell" style="--i:1"></div><div class="cell" style="--i:2"></div><div class="cell" style="--i:3"></div><div class="cell" style="--i:4"></div><div class="cell" style="--i:5"></div><div class="cell" style="--i:6"></div>
+      <input id="keyInput" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Breach key, 7 characters" aria-describedby="mHint mFeed">
     </div>
-    <p class="mhint" id="mHint">Type the 5-letter word from your manual for this step. <kbd>Backspace</kbd> fixes a letter. Nothing counts until you press <kbd>Enter</kbd>.</p>
+    <p class="mhint" id="mHint">Type the 7-character code from your manual for this step. Letters need no <kbd>Shift</kbd>; some symbols do. <kbd>Backspace</kbd> fixes a character. Nothing counts until you press <kbd>Enter</kbd>.</p>
     <p class="mfeed" id="mFeed" aria-live="assertive"></p>
     <p class="mnext" id="mNext" aria-live="assertive"></p>
     <div class="mfoot">
@@ -847,10 +848,10 @@ function startClock() {
 function liveDirective() {
   const item = S.queue[0];
   const nextPin = S.order[S.accepted];
-  if (item) say('Enter the key', 'Right wire. Type the word from the manual in the pop-up, then press Enter.', true);
+  if (item) say('Enter the key', 'Right wire. Type the code from the manual in the pop-up, then press Enter.', true);
   else if (S.wrongNote) say(S.wrongNote.title, S.wrongNote.next);          // white: the last pull was wrong
   else if (earlyOut(nextPin) || S.cut[nextPin] === 'out') say(`Step ${S.accepted + 1}: push D${nextPin} back in`, `D${nextPin} is out already. Push it back in, then pull it again: it only counts when pulled in its turn.`);
-  else say(`Step ${S.accepted + 1} of ${S.stages} · find the line`, 'Pull the next wire in your manual. A fake wire or a wire out of order buzzes and adds 30 seconds at once; so does a wrong word.', true);
+  else say(`Step ${S.accepted + 1} of ${S.stages} · find the line`, 'Pull the next wire in your manual. A fake wire or a wire out of order buzzes and adds 30 seconds at once; so does a wrong code.', true);
 }
 
 function addPenalty(kind, why) {
@@ -892,7 +893,7 @@ function wrongWire(pin) {
   snap(`wrong wire D${pin} (+30 s)`);
   S.cut[pin] = 'bad'; S.badKind[pin] = fake ? 'fake' : 'early';
   const next = (fake ? `Leave D${pin} out.` : `Push D${pin} back in; pull it again when its step comes.`)
-    + (typing ? ` First type the word for step ${step}.` : ` You are still on step ${step}: pull the wire your manual lists for step ${step}.`);
+    + (typing ? ` First type the code for step ${step}.` : ` You are still on step ${step}: pull the wire your manual lists for step ${step}.`);
   S.wrongNote = {title: `Wrong wire · D${pin} is ${fake ? 'a fake' : 'out of order'} · +30 s`, next};
   // Firmware v7 never lets a wire count twice: tell it this one may be pulled again
   // (sent before the buzzer command, because STATE stops any sound).
@@ -932,7 +933,7 @@ let acceptedAt = 0;                              // when the last word was accep
 function acceptStage(stage) {
   if (S.mode !== 'running' || !S.waiting || stage !== S.accepted + 1) return;
   acceptedAt = Date.now();
-  snap(`step ${stage} word accepted`);
+  snap(`step ${stage} code accepted`);
   clearTimeout(S.ackTimer); S.pendingAck = 0;
   const item = S.queue[0];
   const pin = item && item.kind === 'ok' ? item.pin : S.order[stage - 1];
@@ -1044,12 +1045,12 @@ function submitKey(e) {
   if (S.mode !== 'running' || !item || S.pendingAck || S.resolving) return;
   const md = $('modal'), value = $('keyInput').value;
   if (value.length < KEY_LEN) {
-    $('mFeed').textContent = `${KEY_LEN - value.length} more letter${KEY_LEN - value.length === 1 ? '' : 's'} needed · nothing sent, no penalty`;
+    $('mFeed').textContent = `${KEY_LEN - value.length} more character${KEY_LEN - value.length === 1 ? '' : 's'} needed · nothing sent, no penalty`;
     $('keyInput').focus(); return;
   }
   const stage = item.stage;
   if (value !== keys()[stage - 1]) {
-    snap(`wrong word for step ${stage} (+30 s)`);
+    snap(`wrong code for step ${stage} (+30 s)`);
     addPenalty('key', `Wrong key for stage ${stage}`);
     md.classList.remove('wrong'); void md.offsetWidth; md.classList.add('wrong');
     setTimeout(() => md.classList.remove('wrong'), 600);
@@ -1335,7 +1336,7 @@ $('mWhistle').addEventListener('click', () => { if (confirm('Stop this round at 
 $('mform').addEventListener('submit', submitKey);
 let typedLen = 0;
 $('keyInput').addEventListener('input', e => {
-  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, KEY_LEN);
+  e.target.value = [...e.target.value.toUpperCase()].filter(ch => KEY_CHARS.includes(ch)).join('').slice(0, KEY_LEN);
   if (e.target.value.length > typedLen) { sfx.key(); boardSound('KEY'); }   // a tick per letter (same for every letter)
   typedLen = e.target.value.length;
   if ($('mFeed').textContent && !S.pendingAck) $('mFeed').textContent = '';

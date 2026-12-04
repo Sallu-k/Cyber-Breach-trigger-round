@@ -158,6 +158,7 @@ FAKE_BOARD = r"""
 })();
 """
 
+K1, K2, K3 = "K7/O$4X", "T9-W1JF", "S\\5#P6:"      # manual 1's codes (teams.js)
 failures = []
 
 
@@ -269,7 +270,7 @@ def main():
         for fw in (8, 7):
             print(f"Wrong wires on the board: alarm, buzzer and +30 s at once, no pop-up (firmware v{fw})")
             page = new_page(browser, fw=fw)
-            connect(page, 1)                               # D4, D2, D8 (fakes D6, D10) · MANGO PIXEL GECKO
+            connect(page, 1)                               # D4, D2, D8 (fakes D6, D10) · codes K1 K2 K3
             page.click("#start")
             page.wait_for_selector("#whistle:not(.hidden)")
             page.evaluate("window.__board.pull(6)")        # a fake wire
@@ -285,7 +286,7 @@ def main():
             page.wait_for_function("document.getElementById('tWires').textContent === '2'")
             check("Wrong wire D2" in text(page, "#mFeed") and "Push D2 back in" in text(page, "#mNext"), "early D2: the open pop-up says so and what to do")
             check(text(page, "#nstat2") == "Too early · push back in", "D2's light asks to be pushed back in")
-            key(page, "MANGO")
+            key(page, K1)
             page.wait_for_selector("#modal.granted")
             wait_modal_closed_or_next(page)
             page.wait_for_selector("#modal:not(.open)")
@@ -293,15 +294,15 @@ def main():
             page.evaluate("window.__board.plug(2)")
             page.wait_for_function("document.getElementById('nstat2').textContent.startsWith('Live')")
             page.evaluate("window.__board.pull(2)")        # pulled again, in its turn
-            key(page, "PIXEL")
+            key(page, K2)
             page.wait_for_selector("#modal.granted")
             wait_modal_closed_or_next(page)
             page.evaluate("window.__board.pull(8)")
-            key(page, "GECKO")
+            key(page, K3)
             page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
             check(text(page, "#rW") == "2" and text(page, "#rK") == "0", "finished: 2 wrong lines, 0 wrong keys")
             snd = page.evaluate("window.__board.sounds")
-            check(snd.count("KEY") == 15 and snd.count("TRAP") == 2 and "WRONG" not in snd,
+            check(snd.count("KEY") == 21 and snd.count("TRAP") == 2 and "AAAAAAA" not in snd,
                   f"board sounds: a tick per typed letter, one wrong-pin sound per wrong wire ({snd.count('KEY')} KEY, {snd.count('TRAP')} TRAP)")
             check(not page.errors, "no script errors")
             page.context.close()
@@ -313,18 +314,18 @@ def main():
         page.click("#start")
         page.wait_for_selector("#whistle:not(.hidden)")
         page.evaluate("window.__board.pull(4)")
-        key(page, "MANGO")
+        key(page, K1)
         page.wait_for_selector("#modal.granted")
         page.wait_for_selector("#modal:not(.open)", timeout=5000)
         page.wait_for_timeout(500)
         check(not page.is_visible("#modal.open") and text(page, "#stageCount") == "1 of 3 cleared", "no pop-up for D2 while it is still plugged in")
         check(page.evaluate("window.__board.states.at(-1)") == "STATE:3:1:0:01000", "board put back: step 2, waiting for a real pull")
         page.evaluate("window.__board.pull(2)")
-        key(page, "PIXEL")
+        key(page, K2)
         page.wait_for_selector("#modal.granted")
         page.wait_for_selector("#modal:not(.open)", timeout=5000)
         page.evaluate("window.__board.pull(8)")
-        key(page, "GECKO")
+        key(page, K3)
         page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
         check(text(page, "#rW") == "0", "the round finishes on real pulls only")
         check(not page.errors, "no script errors")
@@ -346,7 +347,7 @@ def main():
         page.evaluate("window.__board.pull(6)")            # now really pulled
         page.wait_for_function("document.getElementById('tWires').textContent === '1'")
         check("D6 is a fake wire" in text(page, "#alarmWhy"), "a fake wire really pulled is still charged")
-        for pin, word in ((4, "MANGO"), (2, "PIXEL"), (8, "GECKO")):
+        for pin, word in ((4, K1), (2, K2), (8, K3)):
             page.evaluate(f"window.__board.pull({pin})")
             key(page, word)
             page.wait_for_selector("#modal.granted")
@@ -377,7 +378,7 @@ def main():
         page.evaluate("window.__board.plug(6)")
         page.wait_for_function("document.getElementById('nstat6').textContent.startsWith('Live')")
         page.evaluate("window.__board.pull(4)")
-        key(page, "MANGO")
+        key(page, K1)
         page.wait_for_selector("#modal.granted")
         wait_modal_closed_or_next(page)
         page.dblclick("#undo")                             # take back the accepted word
@@ -385,25 +386,25 @@ def main():
         check(text(page, "#stageCount") == "0 of 3 cleared" and text(page, "#mLine") == "Line D4 cut",
               "undoing an accepted word reopens D4's pop-up at step 1")
         check(page.evaluate("window.__board.states.at(-1)") == "STATE:3:0:1:01000", "board told: D4 used, waiting for step 1's word")
-        key(page, "MANGO")
+        key(page, K1)
         page.wait_for_selector("#modal.granted")
         wait_modal_closed_or_next(page)
         page.evaluate("window.__board.pull(2)")
-        key(page, "WRONG")
+        key(page, "AAAAAAA")
         page.wait_for_function("document.getElementById('tKeys').textContent === '1'")
         page.dblclick("#mUndo")
         page.wait_for_function("document.getElementById('tKeys').textContent === '0'")
         check(text(page, "#tPenalty") == "+00:00", "undoing a wrong word removes its 30 s")
-        key(page, "PIXEL")
+        key(page, K2)
         page.wait_for_selector("#modal.granted")
         wait_modal_closed_or_next(page)
         page.evaluate("window.__board.pull(8)")
-        key(page, "GECKO")
+        key(page, K3)
         page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
         page.dblclick("#undo")                             # even the finish can be taken back
         page.wait_for_selector("#modal.open")
         check(text(page, "#stageCount") == "2 of 3 cleared" and not page.is_visible("#report"), "undoing the finish reopens step 3")
-        key(page, "GECKO")
+        key(page, K3)
         page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
         check(text(page, "#rW") == "0" and text(page, "#rK") == "0", "finished again with no penalties")
         check(not page.errors, "no script errors")
@@ -424,19 +425,41 @@ def main():
         page.click("#node2")                              # click it again: pushed back in
         page.wait_for_function("document.getElementById('nstat2').textContent.startsWith('Live')")
         page.click("#node4")
-        key(page, "MANGO")
+        key(page, K1)
         page.wait_for_selector("#modal.granted")
         wait_modal_closed_or_next(page)
         page.wait_for_selector("#modal:not(.open)")
         page.click("#node2")
-        key(page, "PIXEL")
+        key(page, K2)
         page.wait_for_selector("#modal.granted")
         wait_modal_closed_or_next(page)
         page.wait_for_selector("#modal:not(.open)")
         page.click("#node8")
-        key(page, "GECKO")
+        key(page, K3)
         page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
         check(text(page, "#rW") == "2", "demo round finishes with 2 wrong lines")
+        check(not page.errors, "no script errors")
+        page.context.close()
+
+        print("Key box: 7 characters, symbols and digits, letters without Shift")
+        page = new_page(browser)
+        page.click(".mbtn[data-m='1']")
+        page.click("#demo")
+        page.click("#start")
+        page.click("#node4")
+        page.wait_for_selector("#modal.open")
+        check(page.locator("#cells .cell").count() == 7, "seven cells")
+        page.type("#keyInput", "k7/o$ @~\"4x9")            # lower case, a space and characters outside the set
+        check(page.input_value("#keyInput") == "K7/O$4X", "letters become capitals; space, @, ~ and quotes are dropped; stops at 7")
+        check("".join(page.locator("#cells .cell").all_text_contents()) == "K7/O$4X", "each character shows in its cell")
+        page.press("#keyInput", "Enter")
+        page.wait_for_selector("#modal.granted")
+        page.wait_for_selector("#modal:not(.open)", timeout=5000)
+        check(text(page, "#word0") == "K7/O$4X", "the cleared code shows on its stage card")
+        page.click("#node2")
+        key(page, "T9-WIJF")                              # I for 1: the look-alike mistake
+        page.wait_for_function("document.getElementById('tKeys').textContent === '1'")
+        check(text(page, "#stageCount") == "1 of 3 cleared", "a look-alike character (I for 1) is a wrong code: +30 s")
         check(not page.errors, "no script errors")
         page.context.close()
 
@@ -456,7 +479,7 @@ def main():
         page.wait_for_function("document.getElementById('tWires').textContent === '2'")
         page.wait_for_function("document.getElementById('timer').textContent.startsWith('-')", timeout=4000)
         check("over" in page.get_attribute("#timer", "class") and text(page, "#clockLabel").startswith("Overtime"), "below zero the clock shows negative overtime")
-        for pin, word in ((4, "MANGO"), (2, "PIXEL"), (8, "GECKO")):
+        for pin, word in ((4, K1), (2, K2), (8, K3)):
             page.click(f"#node{pin}")
             key(page, word)
             page.wait_for_selector("#modal.granted")
