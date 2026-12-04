@@ -153,7 +153,7 @@ components:
 
 **Creative North Star: "Cut the Lines, Lift the Redaction"**
 
-The screen is an intrusion-response file on black stock. Its hero is the **breach map**: five live attack lines (D2, D4, D6, D8, D10) drop from an intruder core, each ending in its own glowing light. Data visibly flows up every live line. Pulling the right wire severs its line: the light flares, the line breaks, and a purple key pop-up takes over the screen. A wrong wire (a fake, or one out of order) raises a white WRONG WIRE alarm over the whole screen at once, with the board's buzzer and +30 s, and no pop-up. The right 5-letter word kills the line in its stage colour (cyan, amber, magenta): sparks and a burst ring in that colour, the pop-up cells turn that colour one by one, a core shield breaks, and the stage key's redaction bar scans away. A wrong wire glitches its light white and leaves an ✕; one pulled out of order asks to be pushed back in. When the last key lands, every remaining line goes dead, the core reads INTRUDER LOCKED OUT, the final code is unredacted and a CONTAINED stamp lands over it.
+The screen is an intrusion-response file on black stock. Its hero is the **breach map**: five live attack lines (D2, D4, D6, D8, D10) drop from an intruder core, each ending in its own glowing light. Data visibly flows up every live line. Pulling the right wire severs its line: the light flares, the line breaks, and a purple key pop-up takes over the screen. A wrong wire (a fake, or one out of order) raises a white WRONG WIRE alarm over the whole screen at once, with the board's buzzer and -30 s, and no pop-up. The right 5-letter word kills the line in its stage colour (cyan, amber, magenta): sparks and a burst ring in that colour, the pop-up cells turn that colour one by one, a core shield breaks, and the stage key's redaction bar scans away. A wrong wire glitches its light white and leaves an ✕; one pulled out of order asks to be pushed back in. When the last key lands, every remaining line goes dead, the core reads INTRUDER LOCKED OUT, the final code is unredacted and a CONTAINED stamp lands over it.
 
 There are no LEDs on the hardware; every visual signal is on screen. Motion is always on (user decision): hex-traffic canvas, sweep beam, flowing lines, spinning light rings, clock colon. The sweep stops on finished and stopped screens so judges' photographs are clean.
 
@@ -181,7 +181,7 @@ Ground, file sheet, dock sheet, rule, strong rule, ink, ink-2, ink-3, redaction 
 ### Named Rules
 **The Live Leg Rule.** Purple marks the active step and nothing else. If no key is pending and no stage is live, no purple is on screen.
 
-**The White Alarm Rule.** Errors are white ink, never red: the +30 s slab (fixed at the top of the viewport so it shows over the pop-up), the trap glitch, the wrong-key cell flash.
+**The White Alarm Rule.** Errors are white ink, never red: the -30 s slab (fixed at the top of the viewport so it shows over the pop-up), the trap glitch, the wrong-key cell flash.
 
 ## Typography
 
@@ -211,14 +211,14 @@ An intruder-core bar (title, live-line count, three shields, access %) and five 
 Fixed overlay with scanlines. Panel: purple border and corner brackets, kicker ("Line D4 cut · Stage 1 of 3"), title "Enter breach key", seven character cells over an invisible real input (works with mobile keyboards), a hint with <kbd>Backspace</kbd>/<kbd>Enter</kbd>, a feedback line, Transmit, and a coordinator whistle button.
 - Opens only for the right wire of the current step. A wrong wire pulled while it is open is charged at once and named in its feedback line.
 - Fewer than 7 characters + Enter: feedback only, no penalty.
-- Right wire, wrong word: panel shakes, cells flash white, +30 s, stays open.
+- Right wire, wrong word: panel shakes, cells flash white, -30 s, stays open.
 - Right word: cells turn the stage colour with a 70ms stagger, "Access line killed", closes after ~1s.
 
 ### Stage Keys and Final Code
 Three cards (01–03) with the line name once cut, a redaction bar that lifts on acceptance, and the cleared time. Then the final-code bar and the CONTAINED / TIME CALLED stamp.
 
 ### Wrong-pull feedback and coordinator undo
-The moment a wrong wire comes out, the alarm slab shows **Wrong wire** in display type and, in mono, which kind it was (**D6 is a fake wire** or **D2 is out of order**) and what to do next. It stays up 2.8 s. The directive keeps the same message (white, not purple) until the next pull. A fake's light reads **Fake wire · +30 s**, an early one **Too early · push back in** until the wire is back in; if its step comes while it is still out, the directive reads **Step 2: push D2 back in**.
+The moment a wrong wire comes out, the alarm slab shows **Wrong wire** in display type and, in mono, which kind it was (**D6 is a fake wire** or **D2 is out of order**) and what to do next. It stays up 2.8 s. The directive keeps the same message (white, not purple) until the next pull. A fake's light reads **Fake wire · -30 s**, an early one **Too early · push back in** until the wire is back in; if its step comes while it is still out, the directive reads **Step 2: push D2 back in**.
 
 **Undo · double-click** sits beside Stop at whistle (and inside the pop-up as *Coordinator: undo · double-click*), ghost style, shown only when there is a step to undo. A single click turns its label into *Double-click: undo …* for 3 s. A wire whose pull was undone shows **Push back in** under its light.
 

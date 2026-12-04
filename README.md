@@ -8,16 +8,16 @@ Each team gets a printed manual (1–7) giving the **3 wires to pull, in order**
 - Type the code. Typing and Backspace are free; nothing counts until **Enter**. Enter with fewer than 7 characters does nothing.
 - **The codes are hard on purpose.** Each is 7 characters mixing capital letters, digits and 1 to 3 symbols from `! $ % & * ? + - _ # / \ ; :`, and none reads as a word. Letters are typed without Shift; some symbols need it. Every code has one look-alike character (`0/O`, `1/I`, `5/S`, `2/Z`, `8/B`, `U/V`, `M/N`) and one code per manual has both of a pair. The manual prints where each symbol is on a **US-layout** keyboard; `#` and `\` sit elsewhere on a UK layout, so check the event PCs.
 - Right code: the line is killed and glows in its stage colour (**1 cyan, 2 amber, 3 magenta**), and the next stage starts. After the last code the final code is revealed under **BREACH CONTAINED**.
-- **+30 s at once** for a **fake wire** or a right wire pulled **out of order**: the buzzer sounds and the screen flashes **WRONG WIRE** the moment it comes out. There is no pop-up and nothing to type for it.
-- **+30 s** on Enter for a wrong 7-character code. The clock counts **down** from 20:00 to the server crash, and each penalty takes 30 s off it. The team with the **most time left** wins.
+- **-30 s at once** for a **fake wire** or a right wire pulled **out of order**: the buzzer sounds and the screen flashes **WRONG WIRE** the moment it comes out. There is no pop-up and nothing to type for it.
+- **-30 s** on Enter for a wrong 7-character code. The clock counts **down** from 20:00 to the server crash, and each penalty takes 30 s off it. The team with the **most time left** wins.
 - **Overtime:** at 00:00 the round does not stop. The clock goes negative (`-01:25`) and keeps counting, so late teams can still be ranked: less overtime ranks higher, and any team with time left ranks above every team in overtime.
 
 ### When a wire is wrong
 
 The alarm says which kind it was and what to do, and the big line on the screen keeps saying it until the next pull:
 
-- **D6 is a fake · +30 s**: *"Leave D6 out. You are still on step 1: pull the wire your manual lists for step 1."* The light shows **Fake wire · +30 s**. A fake pushed back in and pulled again is not charged twice.
-- **D2 is out of order · +30 s**: *"Push D2 back in; pull it again when its step comes."* The light shows **Too early · push back in** until the wire is back, then it is live again. It only counts when pulled in its turn; pulling it early again costs another 30 s.
+- **D6 is a fake · -30 s**: *"Leave D6 out. You are still on step 1: pull the wire your manual lists for step 1."* The light shows **Fake wire · -30 s**. A fake pushed back in and pulled again is not charged twice.
+- **D2 is out of order · -30 s**: *"Push D2 back in; pull it again when its step comes."* The light shows **Too early · push back in** until the wire is back, then it is live again. It only counts when pulled in its turn; pulling it early again costs another 30 s.
 
 A wrong wire pulled while a pop-up is open is charged the same way; the pop-up stays open for its word.
 

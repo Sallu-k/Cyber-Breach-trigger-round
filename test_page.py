@@ -268,17 +268,17 @@ def main():
             page.context.close()
 
         for fw in (8, 7):
-            print(f"Wrong wires on the board: alarm, buzzer and +30 s at once, no pop-up (firmware v{fw})")
+            print(f"Wrong wires on the board: alarm, buzzer and -30 s at once, no pop-up (firmware v{fw})")
             page = new_page(browser, fw=fw)
             connect(page, 1)                               # D4, D2, D8 (fakes D6, D10) · codes K1 K2 K3
             page.click("#start")
             page.wait_for_selector("#whistle:not(.hidden)")
             page.evaluate("window.__board.pull(6)")        # a fake wire
             page.wait_for_function("document.getElementById('tWires').textContent === '1'")
-            check(not page.is_visible("#modal.open") and text(page, "#tPenalty") == "+00:30", "fake D6: +30 s at once and no pop-up")
+            check(not page.is_visible("#modal.open") and text(page, "#tPenalty") == "-00:30", "fake D6: -30 s at once and no pop-up")
             check("go" in page.get_attribute("#alarm", "class") and "D6 is a fake wire" in text(page, "#alarmWhy"), "the wrong-wire alarm shows and names D6 as a fake")
             check("D6 is a fake" in text(page, "#directive") and "step 1" in text(page, "#subdirective"), "the screen keeps saying what went wrong and what to do")
-            check(text(page, "#nstat6") == "Fake wire · +30 s", "D6's light is marked as a fake wire")
+            check(text(page, "#nstat6") == "Fake wire · -30 s", "D6's light is marked as a fake wire")
             check(page.evaluate("window.__board.sounds").count("TRAP") == 1, "the board buzzed once for it")
             page.evaluate("window.__board.pull(4)")
             page.wait_for_selector("#modal.open")
@@ -339,7 +339,7 @@ def main():
         page.evaluate("window.__board.flick(6)")           # fake wire touched, still plugged in
         page.evaluate("window.__board.flick(8)")           # step 3 wire touched
         page.wait_for_function("document.getElementById('log').textContent.includes('Ignored a flicker on D8')", timeout=4000)
-        check(text(page, "#tWires") == "0" and text(page, "#tPenalty") == "+00:00" and "go" not in (page.get_attribute("#alarm", "class") or ""),
+        check(text(page, "#tWires") == "0" and text(page, "#tPenalty") == "00:00" and "go" not in (page.get_attribute("#alarm", "class") or ""),
               "touched wrong wires: no alarm, no penalty")
         page.evaluate("window.__board.flick(4)")           # the right wire touched: no free pop-up either
         page.wait_for_function("document.getElementById('log').textContent.includes('Ignored a flicker on D4')", timeout=4000)
@@ -369,11 +369,11 @@ def main():
         print("Coordinator undo (double-click), board follows")
         page.click("#start")
         page.wait_for_selector("#whistle:not(.hidden)")
-        page.evaluate("window.__board.pull(6)")            # a wire knocked out by accident (a fake): +30 s at once
+        page.evaluate("window.__board.pull(6)")            # a wire knocked out by accident (a fake): -30 s at once
         page.wait_for_function("document.getElementById('tWires').textContent === '1'")
         page.dblclick("#undo")
         page.wait_for_function("document.getElementById('tWires').textContent === '0'")
-        check(text(page, "#nstat6") == "Push back in" and text(page, "#tPenalty") == "+00:00", "undoing the wrong wire removes its 30 s, D6 asks to go back in")
+        check(text(page, "#nstat6") == "Push back in" and text(page, "#tPenalty") == "00:00", "undoing the wrong wire removes its 30 s, D6 asks to go back in")
         check(page.evaluate("window.__board.states.at(-1)") == "STATE:3:0:0:00000", "board told: nothing used, step 1")
         page.evaluate("window.__board.plug(6)")
         page.wait_for_function("document.getElementById('nstat6').textContent.startsWith('Live')")
@@ -394,7 +394,7 @@ def main():
         page.wait_for_function("document.getElementById('tKeys').textContent === '1'")
         page.dblclick("#mUndo")
         page.wait_for_function("document.getElementById('tKeys').textContent === '0'")
-        check(text(page, "#tPenalty") == "+00:00", "undoing a wrong word removes its 30 s")
+        check(text(page, "#tPenalty") == "00:00", "undoing a wrong word removes its 30 s")
         key(page, K2)
         page.wait_for_selector("#modal.granted")
         wait_modal_closed_or_next(page)
@@ -417,8 +417,8 @@ def main():
         page.click("#start")
         page.click("#node6")                              # a fake wire first
         page.wait_for_function("document.getElementById('tWires').textContent === '1'")
-        check(not page.is_visible("#modal.open") and "D6 is a fake wire" in text(page, "#alarmWhy"), "fake wire: alarm and +30 s at once, no pop-up")
-        check(text(page, "#nstat6") == "Fake wire · +30 s", "D6's light is marked as a fake wire")
+        check(not page.is_visible("#modal.open") and "D6 is a fake wire" in text(page, "#alarmWhy"), "fake wire: alarm and -30 s at once, no pop-up")
+        check(text(page, "#nstat6") == "Fake wire · -30 s", "D6's light is marked as a fake wire")
         page.click("#node2")                              # the step 2 wire, too early
         page.wait_for_function("document.getElementById('tWires').textContent === '2'")
         check(text(page, "#nstat2") == "Too early · push back in", "early D2 asks to be pushed back in")
@@ -459,7 +459,7 @@ def main():
         page.click("#node2")
         key(page, "T9-WIJF")                              # I for 1: the look-alike mistake
         page.wait_for_function("document.getElementById('tKeys').textContent === '1'")
-        check(text(page, "#stageCount") == "1 of 3 cleared", "a look-alike character (I for 1) is a wrong code: +30 s")
+        check(text(page, "#stageCount") == "1 of 3 cleared", "a look-alike character (I for 1) is a wrong code: -30 s")
         check(not page.errors, "no script errors")
         page.context.close()
 

@@ -107,8 +107,8 @@ const manualPage = t => `
   <div class="tell">Tell the coordinator: <b>“We are MANUAL ${t.manual}”</b></div>
   <div class="rules">
     <div class="rule">Only these 3 wires, in this order<small>Read the pin name printed on the Arduino (D2, D4…). Wire colours don't matter.</small></div>
-    <div class="rule bad">Wrong wire = +30 s<small>A fake wire (✕) or a wire pulled before its turn buzzes and costs 30 s at once. A wire pulled too early must go back in and be pulled again in its turn.</small></div>
-    <div class="rule bad">Wrong code = +30 s<small>Only Enter sends it; Backspace fixes mistakes. Letters need no Shift. <b>0</b> zero, <b>O</b> letter, <b>1</b> one, <b>I</b> letter.</small></div>
+    <div class="rule bad">Wrong wire = -30 s<small>A fake wire (✕) or a wire pulled before its turn buzzes and costs 30 s at once. A wire pulled too early must go back in and be pulled again in its turn.</small></div>
+    <div class="rule bad">Wrong code = -30 s<small>Only Enter sends it; Backspace fixes mistakes. Letters need no Shift. <b>0</b> zero, <b>O</b> letter, <b>1</b> one, <b>I</b> letter.</small></div>
   </div>
   <div class="map"><h2>Your pins on the Arduino</h2>${pinMap(t)}</div>
   <div class="steps">
