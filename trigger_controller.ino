@@ -35,21 +35,24 @@
                  READY_TO_START, STARTED:<stages>, WIRE_OK:<stage>:<pin>,
                  WRONG_WIRE:<pin>, CODE_ACCEPTED:<stage>, ALL_CLEAR,
                  RESUMED:<accepted>:<waiting>, ERROR:<reason>[:<detail>]
-   Every pull opens a key pop-up on the page, right wire or not, so the
-   board stays silent on a pull. Sounds: START tune on start, OK tune (one
-   rising note per letter, then a reward chime) on an accepted key, WIN at
-   the finish; the page asks for KEY (each typed letter), TRAP (wire out of
-   order, on Enter) and WRONG (wrong word). BUZZ = WRONG, for older pages.
+   A right wire is silent and opens the key pop-up on the page. A wrong wire
+   (a fake, or a right wire out of order) plays the TRAP sound at once and
+   the page adds 30 s. A wire pulled out of order must be pushed back in and
+   pulled again in its turn. Sounds: START tune on start, TRAP on a wrong
+   wire, OK tune (one rising note per letter, then a reward chime) on an
+   accepted key, WIN at the finish; the page asks for KEY (each typed letter)
+   and WRONG (wrong word). BUZZ = WRONG, for older pages.
    Wires are not read while a sound plays, nor 100 ms after.
    WIRES lists D2, D4, D6, D8, D10 in order, 1 = plugged in. It is sent on reset, on
-   resume, and whenever a wire changes while no round is running.
+   resume, whenever a wire changes while no round is running, and when a
+   wire is pushed back in mid-round.
    WRONG_WIRE = a fake wire, or a right wire pulled out of order.
    The PC owns the timer, penalties, keys and final code.
 */
 
 #include <string.h>
 
-const byte FW_VERSION = 7;     // bump on every change; the page shows it
+const byte FW_VERSION = 8;     // bump on every change; the page shows it
 const byte MAX_STAGES = 3;
 const byte WIRE_COUNT = 5;
 const byte SENSE_PINS[WIRE_COUNT] = {2, 4, 6, 8, 10};
@@ -191,20 +194,17 @@ void registerCorrectWire(byte pin) {
   Serial.print(F("WIRE_OK:"));
   Serial.print(stageIndex + 1);
   Serial.print(':');
-  Serial.println(pin);       // silent: the screen only reveals right/trap after Enter
+  Serial.println(pin);       // silent: the page opens the key pop-up
 }
 
-// The next correct wire was already pulled early (and penalised then):
-// ask for its key now, so one early mistake can't make the round impossible.
-void promoteEarlyWire() {
-  if (!gameRunning || waitingForAck || stageIndex >= stageCount) return;
-  byte next = expectedPins[stageIndex];
-  byte i = wireIndex(next);
-  if (wireOpen(i)) {
-    stableOpen[i] = true;
-    counted[i] = true;
-    registerCorrectWire(next);
+// True for a correct wire whose step has not been played yet (pulled early, or
+// pulled while the USB was out). It has to go back in and be pulled again in
+// its turn, so pushing it back in makes it count again.
+bool stillToPlay(byte pin) {
+  for (byte s = stageIndex; s < stageCount; s++) {
+    if (expectedPins[s] == pin) return !(s == stageIndex && waitingForAck);
   }
+  return false;
 }
 
 void onWireOpened(byte i) {
@@ -215,7 +215,8 @@ void onWireOpened(byte i) {
     registerCorrectWire(pin);
   } else {
     Serial.print(F("WRONG_WIRE:"));
-    Serial.println(pin);       // silent too; the page sends BUZZ when the penalty lands
+    Serial.println(pin);
+    PLAY(T_TRAP);              // a fake wire or a wire out of order: buzz at once
   }
 }
 
@@ -242,7 +243,6 @@ void handleAck(byte stage) {
     return;
   }
   PLAY(T_OK);
-  promoteEarlyWire();
 }
 
 // Rebuild state after a USB reconnect (opening the port reboots the Uno).
@@ -264,7 +264,6 @@ void resumeGame(byte stages, byte accepted, bool waiting) {
   Serial.print(':');
   Serial.println(waitingForAck ? 1 : 0);
   printWires();
-  promoteEarlyWire();
 }
 
 // STATE:s:a:w:mask  e.g. STATE:3:1:0:01000 — the page's undo puts the round back
@@ -325,7 +324,10 @@ void checkWires() {
       stableOpen[i] = candidateOpen[i];
       if (gameRunning) {
         if (stableOpen[i]) onWireOpened(i);
-        else changed = true;          // pushed back in mid-round (after an undo): tell the page
+        else {                        // pushed back in mid-round: tell the page
+          changed = true;
+          if (stillToPlay(SENSE_PINS[i])) counted[i] = false;   // an early wire counts again in its turn
+        }
       } else changed = true;
     }
   }

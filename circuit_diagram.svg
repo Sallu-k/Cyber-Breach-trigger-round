@@ -115,5 +115,5 @@
 
 <!-- notes -->
 <text x="40" y="646" fill="#a3b5a7" font-size="13">Wire in = pin reads LOW, pulled = HIGH (INPUT_PULLUP). The screen shows each line's light.</text>
-<text x="40" y="668" fill="#a3b5a7" font-size="13">A fake wire or a wire pulled out of order costs +30 s on Enter; the screen then says what to do next.</text>
+<text x="40" y="668" fill="#a3b5a7" font-size="13">A fake wire or a wire pulled out of order buzzes and costs +30 s at once; the screen says what to do next.</text>
 </svg>

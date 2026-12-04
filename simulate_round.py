@@ -3,11 +3,12 @@
 Mirrors trigger_controller.ino and index.html:
   * 5 wires on D2, D4, D6, D8, D10 (Arduino Uno); a manual names 3 in order,
     the other 2 are that team's fake wires.
-  * Every pull opens the key pop-up. Typing is free; only Enter registers, and
-    Enter with fewer than 5 letters does nothing.
-  * A fake wire, or a right wire pulled out of turn, is revealed on Enter: +30 s.
-    A right wire with a wrong 5-letter word: +30 s. Re-pulling never counts twice.
-  * A correct wire pulled early is promoted when its stage comes up.
+  * A fake wire, or a right wire pulled out of turn, costs +30 s the moment it
+    comes out (buzzer + alarm on screen); it opens no pop-up.
+  * A fake stays out and never counts twice. A right wire pulled out of turn
+    must be pushed back in and pulled again when its step comes.
+  * The right wire opens the key pop-up. Typing is free; only Enter registers,
+    and Enter with fewer than 5 letters does nothing. A wrong 5-letter word: +30 s.
 Run: python simulate_round.py
 
 This checks a model of the rules. test_page.py drives the real index.html
@@ -40,6 +41,7 @@ class Round:
         self.accepted = 0
         self.waiting = False
         self.counted = set()
+        self.out = set()                          # wires physically out of the board
         self.penalty = 0
         self.wrong_wires = self.wrong_keys = 0
         self.clear_times = []
@@ -53,19 +55,30 @@ class Round:
         if not (self.finished or self.stopped):
             self.t += s
 
+    def to_play(self, pin):
+        return pin in self.team["order"][self.accepted:self.stages]
+
     def pull(self, pin):
-        """Every pull opens a pop-up; whether it was right is decided by the board now
-        but only revealed (and penalised) when the team presses Enter."""
+        """The right wire opens the pop-up. Any other wire is penalised at once."""
         assert pin in WIRE_PINS
-        if self.finished or self.stopped or pin in self.counted:
+        if self.finished or self.stopped or pin in self.out:
             return "IGNORED"
+        self.out.add(pin)
+        if pin in self.counted:
+            return "IGNORED"                      # a fake pushed back in and pulled again
         self.counted.add(pin)
         if not self.waiting and self.accepted < self.stages and pin == self.team["order"][self.accepted]:
             self.waiting = True
             self.queue.append(("ok", pin))
-        else:
-            self.queue.append(("trap", pin))
-        return f"POPUP:D{pin}"
+            return f"POPUP:D{pin}"
+        self.penalty += PENALTY
+        self.wrong_wires += 1
+        return f"WRONG:D{pin}:" + ("EARLY" if self.to_play(pin) else "FAKE")
+
+    def push_in(self, pin):
+        self.out.discard(pin)
+        if self.to_play(pin) and not (self.waiting and pin == self.team["order"][self.accepted]):
+            self.counted.discard(pin)             # a wire still to be played counts again
 
     def enter(self, typed):
         if not self.queue:
@@ -73,12 +86,6 @@ class Round:
         word = typed.upper()
         if len(word) < KEY_LEN:
             return "NEEDS_MORE_LETTERS"          # no penalty
-        kind, pin = self.queue[0]
-        if kind == "trap":
-            self.queue.pop(0)
-            self.penalty += PENALTY
-            self.wrong_wires += 1
-            return f"TRAP:D{pin}"
         if word != self.team["keys"][self.accepted]:
             self.penalty += PENALTY
             self.wrong_keys += 1
@@ -89,12 +96,7 @@ class Round:
         self.clear_times.append(self.clock())
         if self.accepted >= self.stages:
             self.finished = True
-            self.queue.clear()
             return "BREACH_CONTAINED:" + self.team["final"]
-        nxt = self.team["order"][self.accepted]
-        if nxt in self.counted:                   # pulled early (a trap then), promote now
-            self.waiting = True
-            self.queue.append(("ok", nxt))
         return f"ACCEPTED:{STAGE_COLOR_NAMES[self.accepted - 1]}"
 
     def whistle(self):
@@ -123,24 +125,25 @@ def main():
     m1 = teams[0]                               # D4, D2, D8 (fakes D6, D10) / MANGO PIXEL GECKO / TURBO
     r = Round(m1)
     r.tick(10)
-    check(r.pull(6) == "POPUP:D6" and r.clock() == 10, "a fake wire opens the pop-up too, no penalty yet")
-    check(r.enter("MAN") == "NEEDS_MORE_LETTERS" and r.clock() == 10, "short entry is free")
-    check(r.enter("MANGO") == "TRAP:D6" and r.clock() == 40, "fake wire revealed and penalised on Enter, even with a right word")
-    check(r.pull(8) == "POPUP:D8", "the stage 3 wire pulled early opens the pop-up")
-    check(r.enter("ABCDE") == "TRAP:D8" and r.clock() == 70, "out-of-order wire revealed and penalised on Enter")
+    check(r.pull(6) == "WRONG:D6:FAKE" and r.clock() == 40 and not r.queue, "a fake wire costs 30 s at once and opens no pop-up")
+    r.push_in(6)
+    check(r.pull(6) == "IGNORED" and r.clock() == 40, "a fake wire never counts twice")
+    check(r.pull(8) == "WRONG:D8:EARLY" and r.clock() == 70, "the step 3 wire pulled early costs 30 s at once")
     r.tick(5)
-    check(r.pull(4) == "POPUP:D4", "first manual pin opens the pop-up")
-    check(r.pull(2) == "POPUP:D2", "a pull while a pop-up is open is queued")
+    check(r.pull(4) == "POPUP:D4", "the step 1 wire opens the pop-up")
+    check(r.enter("MAN") == "NEEDS_MORE_LETTERS" and r.clock() == 75, "short entry is free")
+    check(r.pull(2) == "WRONG:D2:EARLY" and r.wrong_wires == 3, "the step 2 wire pulled while step 1's word is owed is wrong")
     check(r.enter("WRONG") == "ACCESS_DENIED" and r.wrong_keys == 1, "wrong 5-letter key is penalised")
     check(r.enter("mango") == "ACCEPTED:Cyan", "stage 1 line killed, cyan")
-    check(r.enter("PIXEL") == "TRAP:D2", "D2 pulled out of turn is a trap, even with the right word")
-    check(r.queue == [("ok", 2)], "D2 promoted to stage 2 after the trap")
-    check(r.pull(2) == "IGNORED", "a wire never counts twice")
+    check(not r.queue and r.pull(2) == "IGNORED", "D2 is still out: no pop-up until it is pushed back in and pulled again")
+    r.push_in(2)
+    check(r.pull(2) == "POPUP:D2", "D2 pushed back in and pulled in its turn opens the pop-up")
     check(r.enter("PIXEL") == "ACCEPTED:Amber", "stage 2 key, amber")
-    check(r.queue == [("ok", 8)], "D8, pulled early, is promoted to stage 3")
+    r.push_in(8)
     r.tick(20)
+    check(r.pull(8) == "POPUP:D8", "D8 pulled again in its turn")
     check(r.enter("GECKO") == "BREACH_CONTAINED:TURBO", "final code revealed")
-    check(r.clock() == 35 + 4 * PENALTY, "final time keeps elapsed time plus 4 penalties (fake, early D8, wrong word, early D2)")
+    check(r.clock() == 35 + 4 * PENALTY, "final time keeps elapsed time plus 4 penalties (fake, early D8, early D2, wrong word)")
 
     short = Round(teams[3], stages=2)            # manual 4 short game
     short.pull(teams[3]["order"][0]); short.enter(teams[3]["keys"][0])
@@ -155,7 +158,7 @@ def main():
     cut.tick(50)
     check(cut.clock() == 100 and cut.accepted == 0, "whistle freezes the clock")
 
-    print("PASS: 7 unique manuals over 5 wires, fake and out-of-order wires penalised on Enter, key rules, early-wire promotion, short game, whistle")
+    print("PASS: 7 unique manuals over 5 wires, fake and out-of-order wires penalised at once, early wires pulled again in turn, key rules, short game, whistle")
 
 
 if __name__ == "__main__":

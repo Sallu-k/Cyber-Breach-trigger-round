@@ -4,19 +4,20 @@ An **Arduino Uno** with five pull wires, named by the pin they sit in: **D2, D4,
 
 Each team gets a printed manual (1–7) giving the **3 wires to pull, in order** (fakes marked ✕), and the **5-letter word** to type after each one. Every manual has its own order and its own fakes.
 
-- **Every pulled wire** severs its light on screen and opens the **key pop-up**, right wire or not. Nothing (screen or buzzer) tells the team which until they press Enter.
+- **The right wire** severs its light on screen and opens the **key pop-up**.
 - Type the word. Typing and Backspace are free; nothing counts until **Enter**. Enter with fewer than 5 letters does nothing.
-- Right wire + right word: the line is killed and glows in its stage colour (**1 cyan, 2 amber, 3 magenta**), and the next stage starts. After the last word the final code is revealed under **BREACH CONTAINED**.
-- **+30 s** on Enter for a **fake wire**, for a right wire pulled **out of order**, or for a wrong 5-letter word on the right wire. The clock counts up; the lowest final time wins.
+- Right word: the line is killed and glows in its stage colour (**1 cyan, 2 amber, 3 magenta**), and the next stage starts. After the last word the final code is revealed under **BREACH CONTAINED**.
+- **+30 s at once** for a **fake wire** or a right wire pulled **out of order**: the buzzer sounds and the screen flashes **WRONG WIRE** the moment it comes out. There is no pop-up and nothing to type for it.
+- **+30 s** on Enter for a wrong 5-letter word. The clock counts up; the lowest final time wins.
 
 ### When a wire is wrong
 
-On Enter the pop-up says which kind it was and what to do, and the big line on the screen keeps saying it until the next pull:
+The alarm says which kind it was and what to do, and the big line on the screen keeps saying it until the next pull:
 
-- **Fake wire D6 · +30 s** — *"Leave D6 out. You are still on step 1: pull the wire your manual lists for step 1."* The light shows **Fake wire · +30 s**.
-- **D2 out of order · +30 s** — *"Leave D2 out: its word is asked again when its step comes. Now pull the wire for step 1."* When that step comes, D2's pop-up opens by itself: *"D2 was pulled early · now step 2 — type the word for step 2."*
+- **D6 is a fake · +30 s**: *"Leave D6 out. You are still on step 1: pull the wire your manual lists for step 1."* The light shows **Fake wire · +30 s**. A fake pushed back in and pulled again is not charged twice.
+- **D2 is out of order · +30 s**: *"Push D2 back in; pull it again when its step comes."* The light shows **Too early · push back in** until the wire is back, then it is live again. It only counts when pulled in its turn; pulling it early again costs another 30 s.
 
-A wire pulled while a pop-up is open gets its own pop-up next.
+A wrong wire pulled while a pop-up is open is charged the same way; the pop-up stays open for its word.
 
 ## The board: 6 wires
 
@@ -30,7 +31,7 @@ A wire pulled while a pop-up is open gets its own pop-up next.
 
 The buzzer sits in the Uno's own sockets so its current goes straight to GND and never through the rail the pull wires are read against (that shared rail caused wires to "pull themselves" while the buzzer sounded). A **passive** buzzer (open green PCB underneath) plays the sound effects properly; an active one (sealed underneath) plays them rougher. The firmware also ignores the wires while a sound plays.
 
-Sense pins use `INPUT_PULLUP`: wire in = LOW, pulled = HIGH. They are never outputs, so a loose wire can't short anything. A wire pushed back in and pulled again is not counted twice (unless the coordinator undid that pull).
+Sense pins use `INPUT_PULLUP`: wire in = LOW, pulled = HIGH. They are never outputs, so a loose wire can't short anything. A fake wire pushed back in and pulled again is not counted twice (unless the coordinator undid that pull). A right wire pulled out of order counts again once it is pushed back in.
 
 ## Manuals
 
@@ -58,7 +59,7 @@ A genuine Uno needs no driver on Windows 10/11. A clone Uno with a CH340 USB chi
 
 The page carries the compiled sketch (`firmware/firmware.js`), so this works on any PC. **Bootloader: Auto** tries the Uno's speed (115200) and then the old Nano bootloader (57600), so a Nano works too. You can also upload a `.hex` from the Arduino IDE (Sketch › Export compiled binary). Uploading is blocked while a round is running.
 
-When a board runs an older sketch, the button turns into **Update firmware**, and the link line shows the board's version (`fw v7` is current). **Update every board to v7**: it reads the 5 wires, plays the sounds on D12, and follows the coordinator's undo.
+When a board runs an older sketch, the button turns into **Update firmware**, and the link line shows the board's version (`fw v8` is current). **Update every board to v8**: it buzzes by itself the moment a wrong wire comes out, and lets a wire pulled out of order count again once it is pushed back in. A v7 board still plays correctly (the page asks it to buzz and resets the early wire), a little later than v8.
 
 That's the only upload: team orders are sent over USB serial by the page, so the sketch is never edited per team. You can also type an order by hand in any serial monitor at 115200 baud, e.g. `SET:4,2,8`.
 
@@ -82,8 +83,9 @@ That's the only upload: team orders are sent over USB serial by the page, so the
 
 | Step undone | What happens |
 |---|---|
-| A pull (e.g. a wire knocked out by accident) | The pop-up closes, no penalty. The light says **Push back in**; once it's back in, it counts again when pulled. |
-| A wrong wire or wrong word | The 30 s and the error count come off; the pop-up comes back. |
+| A right pull | The pop-up closes. The light says **Push back in**; once it's back in, it counts again when pulled. |
+| A wrong wire (e.g. knocked out by accident) | The 30 s and the error count come off. The light says **Push back in**; once it's back in, it counts again when pulled. |
+| A wrong word | The 30 s and the error count come off; the pop-up stays. |
 | An accepted word | The stage is reopened and its pop-up asks for the word again. |
 | The finish or the whistle | The round runs again from where it was. |
 
@@ -97,25 +99,25 @@ The clock is never wound back, only penalties. The board is told the same state 
 |---|---|
 | Start clock | two-note chirp |
 | Each letter typed | short tick (the same for every letter, so it never gives the word away) |
-| Enter on a fake wire or a wire pulled out of order | falling three-note "wrong pin" sound |
+| A fake wire or a wire out of order comes out | falling three-note "wrong pin" sound, at once |
 | Enter on a wrong word | two low buzzes |
 | Right word | a rising note per letter, then a reward chime |
 | Last word (breach contained) | victory tune |
 
-A pull itself makes no board sound, so a wrong wire isn't given away before Enter.
+The right wire makes no board sound when pulled.
 
-**Transmission log:** it shows the raw board messages, which do reveal right and wrong wires. Keep it collapsed while teams play.
+**Transmission log:** it shows the raw board messages. Keep it collapsed while teams play.
 
 ## Serial protocol
 
 Wires are always named by pin number.
 
-- PC → board: `SET:a,b,c` (3 different pins of 2,4,6,8,10; always accepted; ends any round), `RESET`, `START[:2|3]`, `ACK:n`, `RESUME:stages:accepted:waiting`, `STATE:stages:accepted:waiting:mask` (undo; mask = 5 × 1/0, wires already used), `SND:KEY|TRAP|WRONG|OK|WIN|START` (sound effect), `BUZZ` (= `SND:WRONG`)
-- Board → PC: `READY`, `RESET`, `FW:n` (firmware version, after every `RESET`), `ORDER:a,b,c`, `WIRES:11111` (D2, D4, D6, D8, D10, 1 = plugged in; also sent mid-round when a wire goes back in), `READY_TO_START`, `STARTED:n`, `WIRE_OK:stage:pin`, `WRONG_WIRE:pin` (fake or out of order), `CODE_ACCEPTED:n`, `ALL_CLEAR`, `RESUMED:a:w`, `STATE_OK`, `ERROR:...`
+- PC → board: `SET:a,b,c` (3 different pins of 2,4,6,8,10; always accepted; ends any round), `RESET`, `START[:2|3]`, `ACK:n`, `RESUME:stages:accepted:waiting`, `STATE:stages:accepted:waiting:mask` (undo; mask = 5 × 1/0, wires already used; firmware v7+), `SND:KEY|TRAP|WRONG|OK|WIN|START` (sound effect), `BUZZ` (= `SND:WRONG`)
+- Board → PC: `READY`, `RESET`, `FW:n` (firmware version, after every `RESET`), `ORDER:a,b,c`, `WIRES:11111` (D2, D4, D6, D8, D10, 1 = plugged in; also sent mid-round when a wire goes back in), `READY_TO_START`, `STARTED:n`, `WIRE_OK:stage:pin`, `WRONG_WIRE:pin` (fake or out of order; v8 buzzes at once), `CODE_ACCEPTED:n`, `ALL_CLEAR`, `RESUMED:a:w`, `STATE_OK`, `ERROR:...`
 
 ## Tests
 
-- `python simulate_round.py`: checks `teams.js` (7 unique orders, unique 5-letter words) and models the round rules: pop-up for every pull, fake and out-of-order wires revealed on Enter, key rules, early-wire promotion, short game, whistle. No installs needed.
-- `python test_page.py` (needs `pip install playwright`; uses the installed Edge, or `--chrome`): opens the real `index.html` from disk against a simulated Uno and its bootloader. Covers the firmware upload at both bootloader speeds, the whistle and Reset recovery, the early-wire promotion, the wrong-wire messages, auto-link after a reload, the coordinator undo (pull, word, penalty, finish), board sounds, and the demo.
+- `python simulate_round.py`: checks `teams.js` (7 unique orders, unique 5-letter words) and models the round rules: fake and out-of-order wires penalised at once, early wires pulled again in their turn, key rules, short game, whistle. No installs needed.
+- `python test_page.py` (needs `pip install playwright`; uses the installed Edge, or `--chrome`): opens the real `index.html` from disk against a simulated Uno and its bootloader. Covers the firmware upload at both bootloader speeds, the whistle and Reset recovery, the immediate wrong-wire alarm and buzzer (firmware v8 and v7), early wires pushed back in and pulled again, auto-link after a reload, the coordinator undo (pull, word, penalty, finish), board sounds, and the demo.
 - `python build_firmware.py` compiles the sketch for the Uno (`arduino:avr:uno`).
 - Bench-test every board with the real page and a printed manual before the event.
