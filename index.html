@@ -321,9 +321,11 @@ button,input{font:inherit;color:inherit}
 
 /* ===== firmware upload (coordinator setup; green, never purple) ===== */
 .btn.attn{border-color:var(--ink);color:var(--ink)}
-.modal.fw{z-index:60}
+/* The overlay scrolls on a short screen, not the panel: a scrolling panel clips its corner brackets
+   and shows scrollbars for the 4 px they stick out. */
+.modal.fw{z-index:60;overflow:auto;place-items:safe center}
 .modal.fw .mpanel,.modal.fw .mpanel::before,.modal.fw .mpanel::after{border-color:var(--green)}
-.modal.fw .mpanel{box-shadow:0 0 0 6px rgba(74,240,140,.06),0 40px 90px -20px #000;max-height:calc(100vh - 32px);overflow:auto}
+.modal.fw .mpanel{box-shadow:0 0 0 6px rgba(74,240,140,.06),0 40px 90px -20px #000}
 .modal.fw .mkicker,.modal.fw .mtitle span{color:var(--green)}
 .modal.fw .mkicker span:first-child::before{background:var(--green)}
 .fwnote{margin:0;color:var(--ink-2);font:500 .82rem/1.45 var(--mono);letter-spacing:.02em}
@@ -338,7 +340,8 @@ button,input{font:inherit;color:inherit}
 .fwprog{margin-top:16px;height:8px;border:1px solid var(--rule-strong);background:#050a07}
 .fwprog i{display:block;height:100%;width:0;background:var(--green);box-shadow:0 0 12px rgba(74,240,140,.6);transition:width .15s linear}
 .fwprog.fail i{background:var(--ink);box-shadow:none}
-#fwStatus{font-size:1.15rem;min-height:2.3em}
+/* Room for three lines, so the panel keeps its size (and place) while the status text changes. */
+#fwStatus{font-size:1.15rem;min-height:3.3em;font-variant-numeric:tabular-nums}
 @media (max-width:560px){.fwrow{grid-template-columns:1fr}}
 
 @media (min-width:961px) and (max-height:860px){
