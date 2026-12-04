@@ -25,7 +25,7 @@
    Serial 115200, newline terminated. Wires are always named by pin number.
    PC -> board : SET:<pin>,<pin>,<pin>   this team's order (also resets)
                  RESET | START | START:<2|3> | ACK:<stage> | BUZZ
-                 SND:<KEY|TRAP|WRONG|OK|WIN|START>   play a sound effect
+                 SND:<KEY|CUT|TRAP|WRONG|OK|WIN|START>   play a sound effect
                  STATE:<stages>:<accepted>:<waiting 0|1>:<5 x 1|0>
                    set the round exactly (coordinator undo): the mask marks
                    wires already used (D2..D10); unmarked wires count again
@@ -35,10 +35,10 @@
                  READY_TO_START, STARTED:<stages>, WIRE_OK:<stage>:<pin>,
                  WRONG_WIRE:<pin>, CODE_ACCEPTED:<stage>, ALL_CLEAR,
                  RESUMED:<accepted>:<waiting>, ERROR:<reason>[:<detail>]
-   A right wire is silent and opens the key pop-up on the page. A wrong wire
+   A right wire plays the short CUT chirp and opens the key pop-up on the page. A wrong wire
    (a fake, or a right wire out of order) plays the TRAP sound at once and
-   the page adds 30 s. A wire pulled out of order must be pushed back in and
-   pulled again in its turn. Sounds: START tune on start, TRAP on a wrong
+   the page takes 30 s off the clock. A wire pulled out of order must be pushed back in and
+   pulled again in its turn. Sounds: START tune on start, CUT on a right wire, TRAP on a wrong
    wire, OK tune (one rising note per letter, then a reward chime) on an
    accepted key, WIN at the finish; the page asks for KEY (each typed letter)
    and WRONG (wrong word). BUZZ = WRONG, for older pages.
@@ -57,7 +57,9 @@ const byte MAX_STAGES = 3;
 const byte WIRE_COUNT = 5;
 const byte SENSE_PINS[WIRE_COUNT] = {2, 4, 6, 8, 10};
 const byte BUZZER_PIN = 12;
-const unsigned long DEBOUNCE_MS = 80;     // a pull is permanent; brief contact flickers are ignored
+const unsigned long DEBOUNCE_MS = 80;     // a wire going back in
+const unsigned long PULL_MS = 350;        // a wire coming out mid-round: it must stay out this long to count,
+                                          // so a touch that wiggles a jumper in its socket is not a pull
 const unsigned long SOUND_QUIET_MS = 100; // wires are not read while a sound plays, nor just after:
                                           // buzzer current through the shared GND rail can make
                                           // every wire read as pulled while it sounds
@@ -80,6 +82,7 @@ bool inputOverflow = false;
 // ---------- sound: short tunes with tone(), never blocking the wire scan ----------
 struct Note { unsigned int hz; unsigned int ms; };      // hz 0 = rest
 const Note T_START[] = {{1319, 70}, {0, 40}, {1760, 120}};
+const Note T_CUT[]   = {{988, 60}, {0, 30}, {1480, 110}};             // right wire out: now type the word
 const Note T_KEY[]   = {{2093, 15}};                                  // each typed letter: a tick
 const Note T_TRAP[]  = {{392, 130}, {0, 50}, {262, 130}, {0, 50}, {131, 420}};   // wrong pin: falling
 const Note T_WRONG[] = {{196, 150}, {0, 80}, {196, 260}};            // wrong word: two low buzzes
@@ -194,7 +197,8 @@ void registerCorrectWire(byte pin) {
   Serial.print(F("WIRE_OK:"));
   Serial.print(stageIndex + 1);
   Serial.print(':');
-  Serial.println(pin);       // silent: the page opens the key pop-up
+  Serial.println(pin);       // the page opens the key pop-up
+  PLAY(T_CUT);
 }
 
 // True for a correct wire whose step has not been played yet (pulled early, or
@@ -320,7 +324,8 @@ void checkWires() {
       candidateOpen[i] = rawOpen;
       candidateSince[i] = now;
     }
-    if (candidateOpen[i] != stableOpen[i] && now - candidateSince[i] >= DEBOUNCE_MS) {
+    if (candidateOpen[i] != stableOpen[i] &&
+        now - candidateSince[i] >= (gameRunning && candidateOpen[i] ? PULL_MS : DEBOUNCE_MS)) {
       stableOpen[i] = candidateOpen[i];
       if (gameRunning) {
         if (stableOpen[i]) onWireOpened(i);
@@ -355,6 +360,8 @@ void handleCommand(char *line) {
     PLAY(T_TRAP);
   } else if (strcasecmp(line, "SND:KEY") == 0) {
     playTune(T_KEY, 1, false);
+  } else if (strcasecmp(line, "SND:CUT") == 0) {
+    PLAY(T_CUT);
   } else if (strcasecmp(line, "SND:OK") == 0) {
     PLAY(T_OK);
   } else if (strcasecmp(line, "SND:WIN") == 0) {

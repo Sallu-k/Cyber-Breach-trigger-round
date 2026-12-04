@@ -25,9 +25,10 @@ The game runs on a PC beside an Arduino Uno that has only wires and a buzzer: 5 
 ## Capabilities and Constraints
 
 - The browser owns the timer, key validation, penalties and final-code display. The board reports wire events and which wires are plugged in.
-- Each wire has a light on screen. The right wire plays a severing moment and opens a key pop-up. A wrong wire buzzes on the board and raises the wrong-wire alarm on screen at once, with +30 s and no pop-up.
-- In the pop-up, typing is free and Backspace works; only Enter registers. Enter with fewer than 5 letters is ignored without penalty. On Enter, a wrong word adds 30 s; the right word kills the line in its stage colour (cyan, amber, magenta).
+- Each wire has a light on screen. The right wire plays a severing moment and opens a key pop-up. A wrong wire buzzes on the board and raises the wrong-wire alarm on screen at once, with -30 s and no pop-up.
+- In the pop-up, typing is free and Backspace works; only Enter registers. Enter with fewer than 7 characters is ignored without penalty. The codes are 7 characters of capital letters, digits and symbols, with look-alike characters on purpose; letters need no Shift. On Enter, a wrong word adds 30 s; the right word kills the line in its stage colour (cyan, amber, magenta).
 - All 7 manuals (orders, words, final codes) live in `teams.js`, which drives both the page and the printed PDFs (`node make_manuals.js`).
+- The clock counts down from a coordinator-set limit (default 20 minutes) to the server crash; penalties come off it, and the team with the most time left wins. At zero the round continues in overtime, shown as negative time, so late teams can still be ranked.
 - A short game (2 stages) and a whistle stop support the event plan's fallbacks. A USB drop freezes the clock and the round resumes on reconnect.
 - A no-hardware demo is available in the page.
 - The folder is self-contained: copied to any PC, `index.html` opened from disk in Chrome or Edge runs the game and uploads the bundled firmware (`firmware/firmware.js`, built by `build_firmware.py`). No installs, no network.

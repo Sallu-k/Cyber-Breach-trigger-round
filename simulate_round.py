@@ -8,7 +8,7 @@ Mirrors trigger_controller.ino and index.html:
   * A fake stays out and never counts twice. A right wire pulled out of turn
     must be pushed back in and pulled again when its step comes.
   * The right wire opens the key pop-up. Typing is free; only Enter registers,
-    and Enter with fewer than 5 letters does nothing. A wrong 5-letter word: +30 s.
+    and Enter with fewer than 7 characters does nothing. A wrong 7-character code: +30 s.
 Run: python simulate_round.py
 
 This checks a model of the rules. test_page.py drives the real index.html
@@ -21,7 +21,9 @@ from pathlib import Path
 
 WIRE_PINS = (2, 4, 6, 8, 10)
 PENALTY = 30
-KEY_LEN = 5
+KEY_LEN = 7
+KEY_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!$%&*?+-_#/\\;:")
+LOOKALIKE = ["0O", "1I", "5S", "2Z", "8B", "UV", "MN"]
 STAGE_COLOR_NAMES = ("Cyan", "Amber", "Magenta")
 
 
@@ -30,7 +32,7 @@ def load_teams():
     teams = []
     for m in re.finditer(r"\{\s*manual:\s*(\d+),\s*order:\s*(\[[^\]]*\]),\s*keys:\s*(\[[^\]]*\]),\s*final:\s*'(\w+)'", src):
         teams.append({"manual": int(m[1]), "order": json.loads(m[2]),
-                      "keys": json.loads(m[3].replace("'", '"')), "final": m[4]})
+                      "keys": json.loads(m[3].replace("'", '"')), "final": m[4]})   # \\ in JS is \\ in JSON
     return teams
 
 
@@ -117,12 +119,19 @@ def main():
     check(len(teams) == 7, "teams.js should define 7 manuals")
     check(len({tuple(t["order"]) for t in teams}) == 7, "every manual has its own pull order")
     words = [w for t in teams for w in t["keys"]]
-    check(all(len(w) == KEY_LEN and w.isalpha() and w.isupper() for w in words), "keys are 5 capital letters")
+    check(re.search(r"KEY_LEN\s*=\s*7\b", src), "teams.js keys are 7 characters long like this model")
+    check(all(len(w) == KEY_LEN and set(w) <= KEY_CHARS for w in words), "keys are 7 characters from the allowed set")
+    check(all(any(not ch.isalnum() for ch in w) and any(ch.isdigit() for ch in w) and any(ch.isalpha() for ch in w) for w in words),
+          "every key mixes letters, digits and at least one symbol")
+    both = lambda w: sum(1 for pair in LOOKALIKE if all(ch in w for ch in pair))
+    check(all(any(ch in "".join(LOOKALIKE) for ch in w) for w in words), "every key has a look-alike character")
+    check(all(sum(1 for w in t["keys"] if both(w)) == 1 for t in teams), "each manual has exactly one key with both of a look-alike pair")
     check(len(set(words)) == len(words), "no key word is shared between manuals")
     for t in teams:
         check(len(set(t["order"])) == 3 and all(p in WIRE_PINS for p in t["order"]), f"manual {t['manual']} order uses 3 different wire pins")
 
-    m1 = teams[0]                               # D4, D2, D8 (fakes D6, D10) / MANGO PIXEL GECKO / TURBO
+    m1 = teams[0]                               # D4, D2, D8 (fakes D6, D10) / final TURBO
+    k1, k2, k3 = m1["keys"]
     r = Round(m1)
     r.tick(10)
     check(r.pull(6) == "WRONG:D6:FAKE" and r.clock() == 40 and not r.queue, "a fake wire costs 30 s at once and opens no pop-up")
@@ -131,18 +140,18 @@ def main():
     check(r.pull(8) == "WRONG:D8:EARLY" and r.clock() == 70, "the step 3 wire pulled early costs 30 s at once")
     r.tick(5)
     check(r.pull(4) == "POPUP:D4", "the step 1 wire opens the pop-up")
-    check(r.enter("MAN") == "NEEDS_MORE_LETTERS" and r.clock() == 75, "short entry is free")
+    check(r.enter(k1[:3]) == "NEEDS_MORE_LETTERS" and r.clock() == 75, "short entry is free")
     check(r.pull(2) == "WRONG:D2:EARLY" and r.wrong_wires == 3, "the step 2 wire pulled while step 1's word is owed is wrong")
-    check(r.enter("WRONG") == "ACCESS_DENIED" and r.wrong_keys == 1, "wrong 5-letter key is penalised")
-    check(r.enter("mango") == "ACCEPTED:Cyan", "stage 1 line killed, cyan")
+    check(r.enter("AAAAAAA") == "ACCESS_DENIED" and r.wrong_keys == 1, "wrong 7-character key is penalised")
+    check(r.enter(k1.lower()) == "ACCEPTED:Cyan", "stage 1 line killed, cyan")
     check(not r.queue and r.pull(2) == "IGNORED", "D2 is still out: no pop-up until it is pushed back in and pulled again")
     r.push_in(2)
     check(r.pull(2) == "POPUP:D2", "D2 pushed back in and pulled in its turn opens the pop-up")
-    check(r.enter("PIXEL") == "ACCEPTED:Amber", "stage 2 key, amber")
+    check(r.enter(k2) == "ACCEPTED:Amber", "stage 2 key, amber")
     r.push_in(8)
     r.tick(20)
     check(r.pull(8) == "POPUP:D8", "D8 pulled again in its turn")
-    check(r.enter("GECKO") == "BREACH_CONTAINED:TURBO", "final code revealed")
+    check(r.enter(k3) == "BREACH_CONTAINED:TURBO", "final code revealed")
     check(r.clock() == 35 + 4 * PENALTY, "final time keeps elapsed time plus 4 penalties (fake, early D8, early D2, wrong word)")
 
     short = Round(teams[3], stages=2)            # manual 4 short game
