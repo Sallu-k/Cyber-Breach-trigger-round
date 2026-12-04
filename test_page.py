@@ -33,10 +33,11 @@ FAKE_BOARD = r"""
       this.println('RESET'); if (this.fw >= 2) this.println('FW:' + this.fw);
       this.println('ORDER:' + this.order.join(',')); this.println('WIRES:' + this.wires.join('')); this.println('READY_TO_START');
     },
+    // ghost = the buzzer makes plugged-in wires read as out (v7 read them while it played)
     promote() {
       if (!this.running || this.waiting || this.idx >= this.stages) return;
       const next = this.order[this.idx];
-      if (!this.wires[PINS.indexOf(next)]) { this.counted.add(next); this.waiting = true; this.println(`WIRE_OK:${this.idx + 1}:${next}`); }
+      if (!this.wires[PINS.indexOf(next)] || this.ghost) { this.counted.add(next); this.waiting = true; this.println(`WIRE_OK:${this.idx + 1}:${next}`); }
     },
     command(c) {
       let m;
@@ -291,6 +292,30 @@ def main():
                   f"board sounds: a tick per typed letter, one wrong-pin sound per wrong wire ({snd.count('KEY')} KEY, {snd.count('TRAP')} TRAP)")
             check(not page.errors, "no script errors")
             page.context.close()
+
+        print("Firmware v7 reporting plugged-in wires as pulled after each word (buzzer on the GND rail)")
+        page = new_page(browser, fw=7)
+        connect(page, 1)
+        page.evaluate("window.__board.ghost = true")
+        page.click("#start")
+        page.wait_for_selector("#whistle:not(.hidden)")
+        page.evaluate("window.__board.pull(4)")
+        key(page, "MANGO")
+        page.wait_for_selector("#modal.granted")
+        page.wait_for_selector("#modal:not(.open)", timeout=5000)
+        page.wait_for_timeout(500)
+        check(not page.is_visible("#modal.open") and text(page, "#stageCount") == "1 of 3 cleared", "no pop-up for D2 while it is still plugged in")
+        check(page.evaluate("window.__board.states.at(-1)") == "STATE:3:1:0:01000", "board put back: step 2, waiting for a real pull")
+        page.evaluate("window.__board.pull(2)")
+        key(page, "PIXEL")
+        page.wait_for_selector("#modal.granted")
+        page.wait_for_selector("#modal:not(.open)", timeout=5000)
+        page.evaluate("window.__board.pull(8)")
+        key(page, "GECKO")
+        page.wait_for_function("document.getElementById('directive').textContent === 'Round complete'", timeout=6000)
+        check(text(page, "#rW") == "0", "the round finishes on real pulls only")
+        check(not page.errors, "no script errors")
+        page.context.close()
 
         print("Auto-link: no Connect click after the first time")
         page = new_page(browser, fw=7)

@@ -838,7 +838,13 @@ function addPenalty(kind, why) {
 // The right wire for this step: sever it on screen and open the key pop-up.
 function registerWire(stage, pin) {
   if (S.mode !== 'running' || S.waiting || stage !== S.accepted + 1) return;
-  if (S.cut[pin]) {            // firmware v7 asks for an early wire's word by itself: refuse, it must be pulled again
+  // Firmware v7 asks for the next wire's word by itself right after a word is accepted, if it
+  // reads that wire as out. It reads it while the buzzer plays, and a buzzer sharing the GND rail
+  // makes every wire read as out, so plugged-in wires were "pulled" with no hand on them. Refuse:
+  // a real pull can't arrive this soon (the board ignores the wires while a sound plays).
+  const ghost = S.link === 'board' && !(S.fw >= 8) && Date.now() - acceptedAt < 400;
+  if (S.cut[pin] || ghost) {   // also an early wire: it must be pushed back in and pulled again
+    if (ghost) log(`Ignored D${pin}: reported by the board with no pull (firmware v${S.fw}; update to v8)`);
     if (S.link === 'board') sendState();
     return;
   }
@@ -896,8 +902,10 @@ function resolveItem(cls, msg, after, next = '') {
   }, 1000);
 }
 
+let acceptedAt = 0;                              // when the last word was accepted
 function acceptStage(stage) {
   if (S.mode !== 'running' || !S.waiting || stage !== S.accepted + 1) return;
+  acceptedAt = Date.now();
   snap(`step ${stage} word accepted`);
   clearTimeout(S.ackTimer); S.pendingAck = 0;
   const item = S.queue[0];
